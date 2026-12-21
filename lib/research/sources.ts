@@ -104,7 +104,7 @@ async function searchGoogleNewsRss(topic: string): Promise<ResearchSource[]> {
   if (!response.ok) throw new Error(`News RSS returned HTTP ${response.status}.`);
 
   const xml = await response.text();
-  return [...xml.matchAll(/<item>([\s\S]*?)</item>/gi)].slice(0, 15).flatMap(match => {
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, 15).flatMap(match => {
     const block = match[1];
     const sourceUrl = safeHttpUrl(readXmlTag(block, "link"));
     const title = readXmlTag(block, "title");
