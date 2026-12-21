@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, CalendarDays,
-  CheckCircle2, ChevronDown, CircleHelp, Clapperboard, Clock3, Compass,
-  FileText, Globe2, Instagram, LayoutDashboard, LifeBuoy, ListTodo,
-  Menu, MessageSquare, MoreHorizontal, Play, Plus, Radio, Search,
+  Activity, ArrowUpRight, Bell, CalendarDays, ChevronDown, Clapperboard,
+  Clock3, Compass, FileText, Globe2, Instagram, LayoutDashboard,
+  LifeBuoy, Menu, MessageSquare, MoreHorizontal, Plus, Radio, Search,
   Send, Settings2, ShieldCheck, Sparkles, TrendingUp, WandSparkles,
   X, Youtube, Zap
 } from "lucide-react";
@@ -91,13 +90,11 @@ export default function Home() {
           <div><strong>ATLAS</strong><span>CONTENT OPERATING SYSTEM</span></div>
           <button className="mobile-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={18}/></button>
         </div>
-
         <button className="workspace-switch">
           <div className="workspace-avatar">A</div>
           <div className="workspace-copy"><strong>Personal workspace</strong><span>Owner account</span></div>
           <ChevronDown size={15} />
         </button>
-
         <div className="nav-caption">WORKSPACE</div>
         <nav className="side-nav">
           {navigation.map(item => {
@@ -108,7 +105,6 @@ export default function Home() {
             </button>;
           })}
         </nav>
-
         <div className="sidebar-spacer"/>
         <div className="safety-card">
           <div className="safety-icon"><ShieldCheck size={17}/></div>
@@ -126,9 +122,7 @@ export default function Home() {
           </div>
         </div>
       </aside>
-
       {mobileMenu && <button className="mobile-scrim" onClick={() => setMobileMenu(false)} aria-label="Close navigation"/>}
-
       <section className="main-area">
         <header className="topbar">
           <div className="breadcrumbs">
@@ -142,7 +136,6 @@ export default function Home() {
             <div className="top-avatar">A</div>
           </div>
         </header>
-
         <div className="page-content">
           <section className="welcome-row" id="overview">
             <div>
@@ -152,17 +145,15 @@ export default function Home() {
             </div>
             <div className="welcome-actions">
               <span className="mode-pill"><Zap size={14}/> AUTONOMY: FULL · SAFE MODE</span>
-              <button className="primary-button" onClick={() => document.getElementById("research-panel")?.scrollIntoView({ behavior: "smooth" })}><Plus size={16}/> Start with research</button>
+              <button className="primary-button" onClick={() => document.getElementById("research")?.scrollIntoView({ behavior: "smooth" })}><Plus size={16}/> Start with research</button>
             </div>
           </section>
-
           <section className="metric-grid" aria-label="Workspace metrics">
             <Metric icon={<Compass size={17}/>} label="RESEARCH RUNS" value="—" note="Your first research run is waiting" tone="violet"/>
             <Metric icon={<FileText size={17}/>} label="CONTENT PIECES" value="0" note="Nothing generated yet" tone="blue"/>
             <Metric icon={<CalendarDays size={17}/>} label="SCHEDULED POSTS" value="0" note="Connect a channel to begin" tone="orange"/>
             <Metric icon={<TrendingUp size={17}/>} label="TOTAL REACH" value="—" note="Analytics not connected" tone="green"/>
           </section>
-
           <div className="content-grid">
             <section className="panel research-panel" id="research">
               <div className="panel-heading">
@@ -191,7 +182,6 @@ export default function Home() {
                 {sources.length > 0 && <div className="source-list"><strong>Sources cited by Scout</strong>{sources.map((source, index) => <a key={source.url + index} href={source.url} target="_blank" rel="noreferrer"><span>{index + 1}</span>{source.title || source.url}<ArrowUpRight size={13}/></a>)}</div>}
               </div>}
             </section>
-
             <section className="panel agent-panel" id="agents">
               <div className="section-title"><div><div className="panel-kicker">YOUR DIGITAL TEAM</div><h2>Meet the agents</h2></div><button className="subtle-action" onClick={() => goTo("Agents")}>View roles <ArrowUpRight size={14}/></button></div>
               <div className="agent-stack">
@@ -203,7 +193,6 @@ export default function Home() {
               </div>
             </section>
           </div>
-
           <section className="panel pipeline-panel" id="content-studio">
             <div className="section-title">
               <div><div className="panel-kicker">FROM IDEA TO DISTRIBUTION</div><h2>Content pipeline</h2><p>One workflow for carousels, static posts, reels and shorts.</p></div>
@@ -212,11 +201,10 @@ export default function Home() {
             <div className="pipeline-steps">
               <PipelineStep number="01" icon={<Compass size={18}/>} title="Research" description="Discover timely topics" state="Available"/>
               <PipelineStep number="02" icon={<WandSparkles size={18}/>} title="Plan & write" description="Scripts, hooks and captions" state="Next up"/>
-              <PipelineStep number="03" icon={<Play size={18}/>} title="Create" description="Images, carousels and video" state="Planned"/>
+              <PipelineStep number="03" icon={<Clapperboard size={18}/>} title="Create" description="Images, carousels and video" state="Planned"/>
               <PipelineStep number="04" icon={<Send size={18}/>} title="Publish" description="Distribute to your channels" state="Locked"/>
             </div>
           </section>
-
           <div className="lower-grid">
             <section className="panel channels-panel" id="connections">
               <div className="section-title"><div><div className="panel-kicker">DISTRIBUTION NETWORK</div><h2>Connected channels</h2><p>Four platforms, one publishing workflow.</p></div><span className="count-pill">0 / 4</span></div>
@@ -227,13 +215,11 @@ export default function Home() {
               </div>
               <div className="channel-note"><ShieldCheck size={15}/> Uses official platform APIs. OAuth setup is part of the publishing milestone.</div>
             </section>
-
             <section className="panel activity-panel" id="calendar">
               <div className="section-title"><div><div className="panel-kicker">AUTOMATION LOG</div><h2>Recent activity</h2><p>Live agent events will appear here.</p></div><Activity size={18} className="muted-icon"/></div>
-              <div className="empty-activity"><div className="empty-symbol"><Clock3 size={20}/></div><strong>No activity yet</strong><span>Run Scout to start the first task in your workspace.</span><button onClick={() => document.getElementById("research-panel")?.scrollIntoView({ behavior: "smooth" })}>Start a research run <ArrowUpRight size={13}/></button></div>
+              <div className="empty-activity"><div className="empty-symbol"><Clock3 size={20}/></div><strong>No activity yet</strong><span>Run Scout to start the first task in your workspace.</span><button onClick={() => document.getElementById("research")?.scrollIntoView({ behavior: "smooth" })}>Start a research run <ArrowUpRight size={13}/></button></div>
             </section>
           </div>
-
           <section className="footer-strip" id="analytics">
             <div><ShieldCheck size={16}/><span><strong>Safe by default</strong> · API-based integrations, source attribution, rate limits and an emergency pause before unattended publishing.</span></div>
             <span>ATLAS AI <b>·</b> PRIVATE WORKSPACE</span>
