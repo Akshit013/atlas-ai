@@ -1,24 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { chatWithLocalModel, ollamaConfig } from "@/lib/ai/ollama";
+import { discoverResearchSources } from "@/lib/research/sources";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
-
-type Annotation = { type?: string; url?: string; title?: string };
-type OutputContent = { type?: string; text?: string; annotations?: Annotation[] };
-type OutputItem = { type?: string; content?: OutputContent[] };
-type ResponsesPayload = { output_text?: string; output?: OutputItem[]; error?: { message?: string } };
+export const maxDuration = 180;
 
 const ALLOWED_PLATFORMS = new Set(["Instagram", "YouTube", "Facebook", "X"]);
 
 export async function POST(request: NextRequest) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json(
-      { error: "OPENAI_API_KEY is missing. Add it to .env.local to enable Scout research." },
-      { status: 503 }
-    );
-  }
-
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -39,90 +28,85 @@ export async function POST(request: NextRequest) {
   const audience = typeof body.audience === "string" && body.audience.trim()
     ? body.audience.trim().slice(0, 300)
     : "curious general audience";
-
   const requestedPlatforms = Array.isArray(body.platforms) ? body.platforms : [];
   const platforms = requestedPlatforms
     .filter((platform): platform is string => typeof platform === "string" && ALLOWED_PLATFORMS.has(platform))
     .slice(0, 4);
 
-  const input = [
-    {
-      role: "system",
-      content: "You are Scout, the research agent for ATLAS AI. Produce useful, evidence-led research for a creator. Search the web for current information. Prefer primary sources, official announcements and reputable publishers. Never fabricate sources, statistics, dates or quotations. Distinguish sourced facts from your recommendations. Cite dates explicitly and flag uncertainty."
-    },
-    {
-      role: "user",
-      content: `Research topic/niche: ${topic}
+  try {
+    const { model } = ollamaConfig();
+    const discovery = await discoverResearchSources(topic);
+
+    if (!discovery.sources.length) {
+      return NextResponse.json({
+        error: "Free research sources returned no results. Try a broader topic or try again later.",
+        warnings: discovery.warnings
+      }, { status: 502 });
+    }
+
+    const sourcePack = discovery.sources.map((source, index) => {
+      const date = source.publishedAt ? new Date(source.publishedAt).toLocaleString("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Kolkata"
+      }) : "date unavailable";
+      return [
+        `[S${index + 1}]`,
+        `Title: ${source.title}`,
+        `Publisher/domain: ${source.domain}`,
+        `Published/seen: ${date}`,
+        source.snippet ? `Feed snippet: ${source.snippet}` : "",
+        `URL: ${source.url}`
+      ].filter(Boolean).join("\n");
+    }).join("\n\n");
+
+    const response = await chatWithLocalModel([
+      {
+        role: "system",
+        content: `You are Scout, ATLAS AI's local research analyst. You run entirely on the user's computer. You must be careful with evidence.
+
+You are given search-result metadata and, sometimes, a short RSS snippet. You have NOT necessarily read the full linked articles. Do not present headline-level metadata as verified article content. Do not invent statistics, quotations, product features, dates, company announcements or market claims. Use only claims supported by the provided source records. Cite supporting records inline as [S1], [S2], etc. If evidence is thin, say so and recommend opening the source before publishing. Clearly separate observations from creative recommendations.
+
+Return a practical creator research brief with:
+1. EXECUTIVE SUMMARY — what the source set indicates and its limitations.
+2. CURRENT DEVELOPMENTS — date-aware observations supported by source IDs.
+3. FIVE CONTENT OPPORTUNITIES — each with rank, hook, angle, audience relevance, recommended format and source IDs; label ideas as recommendations, not facts.
+4. PLATFORM ADAPTATION — an Instagram carousel, short video/YouTube Short, Facebook post and X thread concept.
+5. FACT-CHECK CHECKLIST — what needs opening/verification before publishing.
+6. RECOMMENDED NEXT ACTION — the strongest idea to develop.
+
+Be specific, concise and honest. Do not claim that something is viral or trending merely because it appears in this result set.`
+      },
+      {
+        role: "user",
+        content: `Topic / niche: ${topic}
 Target audience: ${audience}
 Target platforms: ${platforms.length ? platforms.join(", ") : "Instagram, YouTube, Facebook and X"}
+Research discovery providers: ${discovery.providers.join(", ") || "unknown"}
 
-Create a concise but useful creator research brief with these sections:
-1. EXECUTIVE SUMMARY
-2. WHAT IS HAPPENING NOW — include dates and source-backed developments
-3. CONTENT OPPORTUNITIES — rank five distinct ideas; for each give a strong hook, one-sentence angle, why the audience may care, and suggested format
-4. PLATFORM ADAPTATION — explain how to adapt the strongest idea for an Instagram carousel, short-form video, Facebook post and X thread
-5. FACT-CHECK NOTES — identify claims that need caution or further verification
-6. SOURCES — cite the sources used with publisher and publication date where available
+Analyze the following current public search results. They are evidence for discovery and topic selection, not a substitute for reading every full article.
 
-Avoid generic advice. Do not call a topic viral or trending unless the retrieved evidence supports that description. Make the report clear enough for a content strategist to turn into a production brief.`
-    }
-  ];
-
-  try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-6.3-astra",
-        tools: [{ type: "web_search" }],
-        input,
-        max_output_tokens: 4500
-      }),
-      signal: AbortSignal.timeout(55_000)
-    });
-
-    const data = (await response.json()) as ResponsesPayload;
-    if (!response.ok) {
-      const message = data.error?.message || `OpenAI request failed (${response.status}).`;
-      return NextResponse.json({ error: message }, { status: response.status });
-    }
-
-    const content = (data.output ?? []).flatMap(item => item.content ?? []);
-    const result = data.output_text || content
-      .filter(item => item.type === "output_text")
-      .map(item => item.text ?? "")
-      .join("\n");
-
-    if (!result.trim()) {
-      return NextResponse.json({ error: "Scout received no text from the research provider. Please try again." }, { status: 502 });
-    }
-
-    const seen = new Set<string>();
-    const sources = content.flatMap(item => item.annotations ?? [])
-      .filter(annotation => annotation.type === "url_citation" && typeof annotation.url === "string")
-      .filter(annotation => {
-        try {
-          const url = new URL(annotation.url as string);
-          if (url.protocol !== "https:" && url.protocol !== "http:") return false;
-          if (seen.has(url.toString())) return false;
-          seen.add(url.toString());
-          return true;
-        } catch {
-          return false;
-        }
-      })
-      .map(annotation => ({ title: annotation.title || annotation.url || "Source", url: annotation.url as string }));
+${sourcePack}`
+      }
+    ], { temperature: 0.2, numCtx: 8192, timeoutMs: 150_000 });
 
     return NextResponse.json({
-      result,
-      sources,
-      model: process.env.OPENAI_MODEL || "gpt-6.3-astra"
+      result: response.text,
+      sources: discovery.sources,
+      sourceProviders: discovery.providers,
+      warnings: discovery.warnings,
+      model: response.model,
+      generatedLocally: true
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unexpected research error.";
-    return NextResponse.json({ error: message }, { status: 502 });
+    const message = error instanceof Error ? error.message : "Unexpected local research error.";
+    const isConnectionError = /fetch failed|ECONNREFUSED|timed out|abort/i.test(message);
+    const isModelError = /not installed|model .*not found/i.test(message);
+    return NextResponse.json({
+      error: isConnectionError
+        ? "ATLAS cannot reach Ollama. Open the Ollama app on your Mac and confirm it is running."
+        : message,
+      setupCommand: isModelError ? "ollama pull qwen3.5:4b" : undefined
+    }, { status: isConnectionError || isModelError ? 503 : 502 });
   }
 }
