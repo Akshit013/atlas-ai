@@ -1,0 +1,253 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, CalendarDays,
+  CheckCircle2, ChevronDown, CircleHelp, Clapperboard, Clock3, Compass,
+  FileText, Globe2, Instagram, LayoutDashboard, LifeBuoy, ListTodo,
+  Menu, MessageSquare, MoreHorizontal, Play, Plus, Radio, Search,
+  Send, Settings2, ShieldCheck, Sparkles, TrendingUp, WandSparkles,
+  X, Youtube, Zap
+} from "lucide-react";
+
+type Source = { title: string; url: string };
+type Agent = { name: string; role: string; detail: string; state: "Ready" | "Standby" | "Planned"; initials: string };
+
+const navigation = [
+  { label: "Overview", icon: LayoutDashboard },
+  { label: "Research", icon: Compass },
+  { label: "Content studio", icon: Clapperboard },
+  { label: "Calendar", icon: CalendarDays },
+  { label: "Analytics", icon: TrendingUp },
+  { label: "Agents", icon: Sparkles },
+  { label: "Connections", icon: Radio }
+];
+
+const agents: Agent[] = [
+  { name: "Scout", role: "Research intelligence", detail: "Finds timely topics and source evidence", state: "Ready", initials: "SC" },
+  { name: "Strategist", role: "Content planning", detail: "Turns research into a publishing plan", state: "Planned", initials: "ST" },
+  { name: "Writer", role: "Copy and storytelling", detail: "Creates hooks, scripts and captions", state: "Planned", initials: "WR" },
+  { name: "Creator", role: "Creative production", detail: "Builds visual and video assets", state: "Planned", initials: "CR" },
+  { name: "Publisher", role: "Distribution", detail: "Schedules content across your channels", state: "Planned", initials: "PB" },
+  { name: "Analyst", role: "Performance learning", detail: "Measures results and finds patterns", state: "Planned", initials: "AN" }
+];
+
+const channels = [
+  { name: "Instagram", detail: "Reels, carousels and posts", icon: Instagram },
+  { name: "YouTube", detail: "Shorts and videos", icon: Youtube },
+  { name: "Facebook", detail: "Pages and feed posts", icon: MessageSquare },
+  { name: "X", detail: "Posts and threads", icon: X }
+];
+
+export default function Home() {
+  const [active, setActive] = useState("Overview");
+  const [topic, setTopic] = useState("AI tools for content creators");
+  const [audience, setAudience] = useState("Creators, founders and curious professionals");
+  const [researching, setResearching] = useState(false);
+  const [research, setResearch] = useState("");
+  const [sources, setSources] = useState<Source[]>([]);
+  const [error, setError] = useState("");
+  const [mobileMenu, setMobileMenu] = useState(false);
+
+  async function runResearch() {
+    setResearching(true);
+    setResearch("");
+    setSources([]);
+    setError("");
+    try {
+      const response = await fetch("/api/research", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic,
+          audience,
+          platforms: ["Instagram", "YouTube", "Facebook", "X"]
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Research failed. Please try again.");
+      setResearch(data.result || "");
+      setSources(Array.isArray(data.sources) ? data.sources : []);
+      setActive("Research");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unexpected research error.");
+    } finally {
+      setResearching(false);
+    }
+  }
+
+  function goTo(label: string) {
+    setActive(label);
+    setMobileMenu(false);
+    const target = document.getElementById(label.toLowerCase().replaceAll(" ", "-"));
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  return (
+    <main className="app-shell">
+      <aside className={mobileMenu ? "sidebar sidebar-open" : "sidebar"}>
+        <div className="brand-lockup">
+          <div className="brand-symbol"><Sparkles size={19} /></div>
+          <div><strong>ATLAS</strong><span>CONTENT OPERATING SYSTEM</span></div>
+          <button className="mobile-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={18}/></button>
+        </div>
+
+        <button className="workspace-switch">
+          <div className="workspace-avatar">A</div>
+          <div className="workspace-copy"><strong>Personal workspace</strong><span>Owner account</span></div>
+          <ChevronDown size={15} />
+        </button>
+
+        <div className="nav-caption">WORKSPACE</div>
+        <nav className="side-nav">
+          {navigation.map(item => {
+            const Icon = item.icon;
+            return <button key={item.label} onClick={() => goTo(item.label)} className={active === item.label ? "nav-link nav-active" : "nav-link"}>
+              <Icon size={17} strokeWidth={1.8}/><span>{item.label}</span>
+              {item.label === "Agents" && <span className="nav-bubble">6</span>}
+            </button>;
+          })}
+        </nav>
+
+        <div className="sidebar-spacer"/>
+        <div className="safety-card">
+          <div className="safety-icon"><ShieldCheck size={17}/></div>
+          <strong>Autopilot safeguards</strong>
+          <p>Publishing stays locked until official accounts and safety limits are configured.</p>
+          <span><i/> SAFE MODE</span>
+        </div>
+        <div className="sidebar-footer">
+          <button className="nav-link"><Settings2 size={17}/><span>Settings</span></button>
+          <button className="nav-link"><LifeBuoy size={17}/><span>Help & documentation</span></button>
+          <div className="user-profile">
+            <div className="profile-avatar">AS</div>
+            <div><strong>Workspace owner</strong><span>Personal plan</span></div>
+            <MoreHorizontal size={17}/>
+          </div>
+        </div>
+      </aside>
+
+      {mobileMenu && <button className="mobile-scrim" onClick={() => setMobileMenu(false)} aria-label="Close navigation"/>}
+
+      <section className="main-area">
+        <header className="topbar">
+          <div className="breadcrumbs">
+            <button className="mobile-menu" onClick={() => setMobileMenu(true)} aria-label="Open menu"><Menu size={19}/></button>
+            <span>Workspace</span><b>/</b><strong>{active}</strong>
+          </div>
+          <div className="topbar-right">
+            <span className="system-status"><i/> Systems ready</span>
+            <button className="icon-button" aria-label="Search"><Search size={17}/></button>
+            <button className="icon-button" aria-label="Notifications"><Bell size={17}/></button>
+            <div className="top-avatar">A</div>
+          </div>
+        </header>
+
+        <div className="page-content">
+          <section className="welcome-row" id="overview">
+            <div>
+              <div className="eyebrow"><span/> YOUR PERSONAL AI CONTENT TEAM</div>
+              <h1>Make good content.<br/><em>Without doing it all yourself.</em></h1>
+              <p>Research, create, distribute and learn — coordinated from one command center.</p>
+            </div>
+            <div className="welcome-actions">
+              <span className="mode-pill"><Zap size={14}/> AUTONOMY: FULL · SAFE MODE</span>
+              <button className="primary-button" onClick={() => document.getElementById("research-panel")?.scrollIntoView({ behavior: "smooth" })}><Plus size={16}/> Start with research</button>
+            </div>
+          </section>
+
+          <section className="metric-grid" aria-label="Workspace metrics">
+            <Metric icon={<Compass size={17}/>} label="RESEARCH RUNS" value="—" note="Your first research run is waiting" tone="violet"/>
+            <Metric icon={<FileText size={17}/>} label="CONTENT PIECES" value="0" note="Nothing generated yet" tone="blue"/>
+            <Metric icon={<CalendarDays size={17}/>} label="SCHEDULED POSTS" value="0" note="Connect a channel to begin" tone="orange"/>
+            <Metric icon={<TrendingUp size={17}/>} label="TOTAL REACH" value="—" note="Analytics not connected" tone="green"/>
+          </section>
+
+          <div className="content-grid">
+            <section className="panel research-panel" id="research">
+              <div className="panel-heading">
+                <div className="heading-icon scout-icon"><Compass size={18}/></div>
+                <div><div className="panel-kicker">AGENT 01 · LIVE WEB RESEARCH</div><h2>Scout research desk</h2><p>Give Scout a niche or question. It will return current findings, sources and content angles.</p></div>
+                <span className="ready-tag"><i/> READY</span>
+              </div>
+              <div className="field-block">
+                <label htmlFor="topic">TOPIC OR NICHE</label>
+                <div className="topic-input-wrap"><Search size={16}/><input id="topic" value={topic} onChange={e => setTopic(e.target.value)} placeholder="e.g. AI tools for small businesses"/></div>
+              </div>
+              <div className="field-block">
+                <label htmlFor="audience">WHO ARE WE CREATING FOR?</label>
+                <input className="plain-input" id="audience" value={audience} onChange={e => setAudience(e.target.value)} placeholder="Describe the target audience"/>
+              </div>
+              <div className="research-foot">
+                <span><Globe2 size={14}/> Web search · source-linked brief</span>
+                <button className="primary-button" onClick={runResearch} disabled={researching || topic.trim().length < 3}>
+                  {researching ? <><span className="spinner"/> Researching</> : <>Run Scout <ArrowUpRight size={16}/></>}
+                </button>
+              </div>
+              {error && <div className="error-banner">{error}</div>}
+              {research && <div className="research-output">
+                <div className="output-head"><div><span className="output-dot"/> RESEARCH BRIEF READY</div><button onClick={() => navigator.clipboard?.writeText(research)}>Copy brief</button></div>
+                <pre>{research}</pre>
+                {sources.length > 0 && <div className="source-list"><strong>Sources cited by Scout</strong>{sources.map((source, index) => <a key={source.url + index} href={source.url} target="_blank" rel="noreferrer"><span>{index + 1}</span>{source.title || source.url}<ArrowUpRight size={13}/></a>)}</div>}
+              </div>}
+            </section>
+
+            <section className="panel agent-panel" id="agents">
+              <div className="section-title"><div><div className="panel-kicker">YOUR DIGITAL TEAM</div><h2>Meet the agents</h2></div><button className="subtle-action" onClick={() => goTo("Agents")}>View roles <ArrowUpRight size={14}/></button></div>
+              <div className="agent-stack">
+                {agents.map((agent, index) => <div className="agent-item" key={agent.name}>
+                  <div className={"agent-monogram agent-" + index}>{agent.initials}</div>
+                  <div className="agent-copy"><strong>{agent.name}</strong><span>{agent.role}</span><small>{agent.detail}</small></div>
+                  <span className={"agent-status " + agent.state.toLowerCase()}>{agent.state}</span>
+                </div>)}
+              </div>
+            </section>
+          </div>
+
+          <section className="panel pipeline-panel" id="content-studio">
+            <div className="section-title">
+              <div><div className="panel-kicker">FROM IDEA TO DISTRIBUTION</div><h2>Content pipeline</h2><p>One workflow for carousels, static posts, reels and shorts.</p></div>
+              <button className="outline-button" onClick={() => goTo("Content studio")}><Clapperboard size={15}/> Open studio</button>
+            </div>
+            <div className="pipeline-steps">
+              <PipelineStep number="01" icon={<Compass size={18}/>} title="Research" description="Discover timely topics" state="Available"/>
+              <PipelineStep number="02" icon={<WandSparkles size={18}/>} title="Plan & write" description="Scripts, hooks and captions" state="Next up"/>
+              <PipelineStep number="03" icon={<Play size={18}/>} title="Create" description="Images, carousels and video" state="Planned"/>
+              <PipelineStep number="04" icon={<Send size={18}/>} title="Publish" description="Distribute to your channels" state="Locked"/>
+            </div>
+          </section>
+
+          <div className="lower-grid">
+            <section className="panel channels-panel" id="connections">
+              <div className="section-title"><div><div className="panel-kicker">DISTRIBUTION NETWORK</div><h2>Connected channels</h2><p>Four platforms, one publishing workflow.</p></div><span className="count-pill">0 / 4</span></div>
+              <div className="channel-grid">
+                {channels.map(channel => { const Icon = channel.icon; return <div className="channel-card" key={channel.name}>
+                  <div className="channel-mark"><Icon size={19}/></div><div><strong>{channel.name}</strong><span>{channel.detail}</span></div><span className="disconnected">Not linked</span>
+                </div>; })}
+              </div>
+              <div className="channel-note"><ShieldCheck size={15}/> Uses official platform APIs. OAuth setup is part of the publishing milestone.</div>
+            </section>
+
+            <section className="panel activity-panel" id="calendar">
+              <div className="section-title"><div><div className="panel-kicker">AUTOMATION LOG</div><h2>Recent activity</h2><p>Live agent events will appear here.</p></div><Activity size={18} className="muted-icon"/></div>
+              <div className="empty-activity"><div className="empty-symbol"><Clock3 size={20}/></div><strong>No activity yet</strong><span>Run Scout to start the first task in your workspace.</span><button onClick={() => document.getElementById("research-panel")?.scrollIntoView({ behavior: "smooth" })}>Start a research run <ArrowUpRight size={13}/></button></div>
+            </section>
+          </div>
+
+          <section className="footer-strip" id="analytics">
+            <div><ShieldCheck size={16}/><span><strong>Safe by default</strong> · API-based integrations, source attribution, rate limits and an emergency pause before unattended publishing.</span></div>
+            <span>ATLAS AI <b>·</b> PRIVATE WORKSPACE</span>
+          </section>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function Metric({ icon, label, value, note, tone }: { icon: React.ReactNode; label: string; value: string; note: string; tone: string }) {
+  return <div className="metric-card"><div className="metric-top"><span className={"metric-icon " + tone}>{icon}</span><span>{label}</span></div><strong>{value}</strong><small>{note}</small></div>;
+}
+
+function PipelineStep({ number, icon, title, description, state }: { number: string; icon: React.ReactNode; title: string; description: string; state: string }) {
+  return <div className="pipeline-step"><div className="step-top"><span>{number}</span><span className="step-icon">{icon}</span></div><strong>{title}</strong><p>{description}</p><small>{state}</small></div>;
+}
