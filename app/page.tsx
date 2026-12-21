@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Activity, ArrowUpRight, Bell, CalendarDays, ChevronDown, Clapperboard,
   Clock3, Compass, FileText, Globe2, Instagram, LayoutDashboard,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 type Source = { title: string; url: string };
+type LocalHealth = { checking: boolean; reachable: boolean; installed: boolean; model: string };
 type Agent = { name: string; role: string; detail: string; state: "Ready" | "Standby" | "Planned"; initials: string };
 
 const navigation = [
@@ -47,6 +48,32 @@ export default function Home() {
   const [sources, setSources] = useState<Source[]>([]);
   const [error, setError] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [localHealth, setLocalHealth] = useState<LocalHealth>({
+    checking: true, reachable: false, installed: false, model: "qwen3.5:4b"
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/health", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error("Health check failed");
+        return response.json();
+      })
+      .then(data => {
+        if (cancelled) return;
+        const local = data.localAi || {};
+        setLocalHealth({
+          checking: false,
+          reachable: Boolean(local.reachable),
+          installed: Boolean(local.installed),
+          model: typeof local.model === "string" ? local.model : "qwen3.5:4b"
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setLocalHealth(current => ({ ...current, checking: false, reachable: false, installed: false }));
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   async function runResearch() {
     setResearching(true);
@@ -130,7 +157,9 @@ export default function Home() {
             <span>Workspace</span><b>/</b><strong>{active}</strong>
           </div>
           <div className="topbar-right">
-            <span className="system-status"><i/> Systems ready</span>
+            <span className={"system-status " + (localHealth.reachable && localHealth.installed ? "online" : "offline")}>
+              <i/> {localHealth.checking ? "Checking local AI" : localHealth.reachable ? localHealth.installed ? "Local AI ready" : "Model not installed" : "Ollama offline"}
+            </span>
             <button className="icon-button" aria-label="Search"><Search size={17}/></button>
             <button className="icon-button" aria-label="Notifications"><Bell size={17}/></button>
             <div className="top-avatar">A</div>
@@ -159,7 +188,9 @@ export default function Home() {
               <div className="panel-heading">
                 <div className="heading-icon scout-icon"><Compass size={18}/></div>
                 <div><div className="panel-kicker">AGENT 01 · LIVE WEB RESEARCH</div><h2>Scout research desk</h2><p>Give Scout a niche or question. It will return current findings, sources and content angles.</p></div>
-                <span className="ready-tag"><i/> READY</span>
+                <span className={"ready-tag " + (localHealth.reachable && localHealth.installed ? "" : "not-ready")}>
+                  <i/> {localHealth.checking ? "CHECKING" : localHealth.reachable ? localHealth.installed ? "LOCAL READY" : "PULL MODEL" : "OLLAMA OFFLINE"}
+                </span>
               </div>
               <div className="field-block">
                 <label htmlFor="topic">TOPIC OR NICHE</label>
@@ -170,11 +201,17 @@ export default function Home() {
                 <input className="plain-input" id="audience" value={audience} onChange={e => setAudience(e.target.value)} placeholder="Describe the target audience"/>
               </div>
               <div className="research-foot">
-                <span><Globe2 size={14}/> Web search · source-linked brief</span>
+                <span><Globe2 size={14}/> Free web discovery · local AI inference</span>
                 <button className="primary-button" onClick={runResearch} disabled={researching || topic.trim().length < 3}>
                   {researching ? <><span className="spinner"/> Researching</> : <>Run Scout <ArrowUpRight size={16}/></>}
                 </button>
               </div>
+              {!localHealth.checking && !localHealth.reachable && <div className="local-setup-banner">
+                <strong>Start Ollama on this Mac.</strong> Open the Ollama app, then refresh this page. No API key is needed.
+              </div>}
+              {localHealth.reachable && !localHealth.installed && <div className="local-setup-banner">
+                <strong>Local model missing.</strong> Run <code>ollama pull {localHealth.model}</code> in Terminal, then refresh.
+              </div>}
               {error && <div className="error-banner">{error}</div>}
               {research && <div className="research-output">
                 <div className="output-head"><div><span className="output-dot"/> RESEARCH BRIEF READY</div><button onClick={() => navigator.clipboard?.writeText(research)}>Copy brief</button></div>
