@@ -19,20 +19,29 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: { topic?: string; audience?: string; platforms?: string[] };
+  let rawBody: unknown;
   try {
-    body = await request.json();
+    rawBody = await request.json();
   } catch {
     return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
   }
 
-  const topic = body.topic?.trim();
-  if (!topic || topic.length < 3 || topic.length > 300) {
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    return NextResponse.json({ error: "Request body must be a JSON object." }, { status: 400 });
+  }
+
+  const body = rawBody as Record<string, unknown>;
+  const topic = typeof body.topic === "string" ? body.topic.trim() : "";
+  if (topic.length < 3 || topic.length > 300) {
     return NextResponse.json({ error: "Enter a topic between 3 and 300 characters." }, { status: 400 });
   }
 
-  const audience = body.audience?.trim().slice(0, 300) || "curious general audience";
-  const platforms = (body.platforms ?? ["Instagram", "YouTube", "Facebook", "X"])
+  const audience = typeof body.audience === "string" && body.audience.trim()
+    ? body.audience.trim().slice(0, 300)
+    : "curious general audience";
+
+  const requestedPlatforms = Array.isArray(body.platforms) ? body.platforms : [];
+  const platforms = requestedPlatforms
     .filter((platform): platform is string => typeof platform === "string" && ALLOWED_PLATFORMS.has(platform))
     .slice(0, 4);
 
