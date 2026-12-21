@@ -33,7 +33,7 @@
 
 ## Local-first operating principles
 - Default to local Ollama inference; never silently fall back to a paid cloud model.
-- Public source discovery can use free endpoints, but these require internet access and may have rate limits or outages.
+- Public source discovery requires internet access and may have rate limits or outages.
 - Research briefs must distinguish source metadata/snippets from claims verified by reading the full article.
 - Keep API credentials server-side and encrypt refresh tokens at rest.
 - Use official platform APIs and respect permissions, rate limits and content rules.
