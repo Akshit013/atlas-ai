@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { chatWithLocalModel, ollamaConfig } from "@/lib/ai/ollama";
+import { chatWithLocalModel } from "@/lib/ai/ollama";
 import { discoverResearchSources } from "@/lib/research/sources";
 
 export const runtime = "nodejs";
@@ -34,7 +34,6 @@ export async function POST(request: NextRequest) {
     .slice(0, 4);
 
   try {
-    const { model } = ollamaConfig();
     const discovery = await discoverResearchSources(topic);
 
     if (!discovery.sources.length) {
