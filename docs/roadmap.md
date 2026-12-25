@@ -5,37 +5,36 @@
 - [x] Local Ollama provider on loopback
 - [x] Scout source discovery via free public GDELT and Google News RSS endpoints
 - [x] Scout brief generation using local inference
+- [x] Local SQLite persistence for research runs and content drafts
+- [x] Creator workbench for carousel, reel, static post and X thread copy
 - [x] Health endpoint reports local Ollama/model availability
-- [ ] Verify local model setup on the owner's M4 Mac
+- [ ] Verify the local model and content generation on the owner's M4 Mac
 
-## Milestone 2 — authenticated workspace and persistence
-- [ ] Supabase Auth and server-side session enforcement
-- [ ] Workspace bootstrap and owner-scoped data access
-- [ ] Persist research runs, source records, ideas and agent events
-- [ ] Structured outputs and research quality checks
+## Milestone 2 — local production pipeline
+- [ ] Strategist: rank source-backed topics and create a weekly content calendar
+- [ ] ComfyUI local integration for still-image generation
+- [ ] FFmpeg templates for reels, shorts, captions and brand overlays
+- [ ] Local Whisper transcription and subtitle generation
+- [ ] Export a complete platform package (media, caption, hashtags, source notes)
+- [ ] Local background worker and scheduled jobs that run while the Mac is awake
 
-## Milestone 3 — content planning and production
-- [ ] Strategist: topic ranking and content calendar
-- [ ] Writer: scripts, captions, carousel copy and platform variants
-- [ ] Creator: image assets, voiceovers, subtitles and video rendering
-- [ ] FFmpeg worker with reusable templates
+## Milestone 3 — zero-cost publishing workflow
+- [ ] Manual publish/export checklist for Instagram, Facebook, YouTube and X
+- [ ] YouTube Data API OAuth uploader within free default quota, if eligible
+- [ ] Meta Page and Instagram Professional API connectors, only after eligibility/permission and media URL constraints are met
+- [ ] X export-only mode unless the owner opts into paid API calls
 
-## Milestone 4 — publishing integrations
-- [ ] OAuth for Meta, YouTube and X
-- [ ] Official API adapters and account capability checks
-- [ ] Scheduling, idempotency, bounded retries and audit log
+## Milestone 4 — learning and safe autonomy
+- [ ] Local analytics import and performance dashboard
+- [ ] Topic/format learning from verified performance data
+- [ ] Quiet hours, local resource limits, action log and emergency pause
+- [ ] Rights, fact-check and platform-policy gates before any publication
 
-## Milestone 5 — analytics and autonomy
-- [ ] Platform analytics ingestion
-- [ ] Learning from post/topic/format performance
-- [ ] Scheduled research and production jobs
-- [ ] Autopilot limits, quiet hours, local resource limits and emergency pause
-
-## Local-first operating principles
+## Permanent zero-cost guardrails
 - Default to local Ollama inference; never silently fall back to a paid cloud model.
-- Public source discovery requires internet access and may have rate limits or outages.
-- Research briefs must distinguish source metadata/snippets from claims verified by reading the full article.
-- Keep API credentials server-side and encrypt refresh tokens at rest.
-- Use official platform APIs and respect permissions, rate limits and content rules.
-- Never fabricate sources, citations or engagement metrics.
-- Keep a global pause switch and append-only action log.
+- Store research, drafts and media locally by default.
+- Do not invoke paid APIs in strict-zero mode.
+- Public research endpoints need internet access and can have rate limits or outages.
+- Source metadata/snippets are not equivalent to reading full articles; verify claims at original sources.
+- Official platform access, OAuth, quotas and publishing capabilities must be verified before automation.
+- Local scheduled jobs stop when the Mac is asleep, shut down, offline or the worker is not running.
