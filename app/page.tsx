@@ -138,6 +138,25 @@ export default function Home() {
     }
   }
 
+  function downloadDraft(item: ContentItem) {
+    const markdown = [
+      `# ${item.topic}`,
+      `Platform: ${item.platform}`,
+      `Format: ${item.format}`,
+      `Audience: ${item.audience}`,
+      `Created: ${item.createdAt}`,
+      "",
+      item.output
+    ].join("\n");
+    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `atlas-${item.platform.toLowerCase()}-${item.format}-${item.id.slice(0, 8)}.md`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function generateContent() {
     setContentBusy(true);
     setContentError("");
@@ -338,7 +357,10 @@ export default function Home() {
                 const item = contentItems.find(candidate => candidate.id === activeContentId) || contentItems[0];
                 return <div className="draft-output">
                   <div className="output-head"><div><span className="output-dot"/> DRAFT · {item.platform.toUpperCase()} · {item.format.toUpperCase()}</div>
-                    <button onClick={() => navigator.clipboard?.writeText(item.output)}>Copy draft</button>
+                    <div className="draft-output-actions">
+                      <button onClick={() => navigator.clipboard?.writeText(item.output)}>Copy draft</button>
+                      <button onClick={() => downloadDraft(item)}>Download .md</button>
+                    </div>
                   </div>
                   <pre>{item.output}</pre>
                 </div>;
