@@ -1,22 +1,33 @@
-# Launch checklist
+# Local launch checklist
 
-## Before sharing a deployed URL
-- [ ] Configure a private deployment or complete authentication first.
-- [ ] Add `OPENAI_API_KEY` as a server-only environment variable.
-- [ ] Confirm the selected OpenAI model is enabled for the API project.
-- [ ] Apply the Supabase migration and test row-level security with separate users.
-- [ ] Implement login, session checks and owner-scoped server queries.
-- [ ] Add persistent rate limiting and request quotas to the research endpoint.
-- [ ] Add monitoring, error reporting and an emergency disable switch.
+## First local run
+- [ ] Install Ollama for macOS and open the app.
+- [ ] Download `qwen3.5:4b` with `ollama pull qwen3.5:4b`.
+- [ ] Confirm model is installed with `ollama list`.
+- [ ] Copy `.env.example` to `.env.local`; no API key is required.
+- [ ] Run `npm install` and `npm run dev`.
+- [ ] Confirm dashboard status reads Local AI ready.
+- [ ] Run one Scout search and one Creator draft.
+- [ ] Confirm `data/atlas.sqlite` is created.
+- [ ] Back up `data/` if research and drafts need to be retained.
 
-## Before enabling autonomous publishing
-- [ ] Complete provider OAuth and token refresh handling.
-- [ ] Store refresh tokens in an encrypted server-side vault.
-- [ ] Verify supported account type, app permissions and publishing capabilities for each connected account.
-- [ ] Add account-level posting limits, quiet hours and spending ceilings.
-- [ ] Add content rights and platform-policy checks.
-- [ ] Add idempotency keys, bounded retries and an append-only action log.
-- [ ] Test failure and recovery paths with non-production accounts.
-- [ ] Verify the global pause switch prevents new jobs and safely stops queued work.
+## Before local media production
+- [ ] Install ComfyUI local build and download a compatible model.
+- [ ] Test one low-resolution image workflow before increasing resolution.
+- [ ] Install FFmpeg and confirm `ffmpeg -version`.
+- [ ] Install local Whisper and confirm transcription on a short test clip.
+- [ ] Check available disk space and model storage.
 
-A dashboard status label is not evidence that a platform integration is connected. Only show a channel as connected after a successful OAuth handshake and a verified API account lookup.
+## Before connecting social accounts
+- [ ] Verify account type, official API eligibility, current scopes and platform rules.
+- [ ] Keep tokens local and out of Git.
+- [ ] Keep Instagram publishing manual until Meta's public media URL requirement is satisfied through a safe, zero-cost route.
+- [ ] Keep Facebook manual until an authorized Page upload connector is implemented and tested.
+- [ ] Enable YouTube API only if OAuth/project quota requirements are met.
+- [ ] Keep X manual in strict-zero mode.
+
+## Safety
+- Never commit `.env.local`, SQLite data, OAuth secrets, refresh tokens or media.
+- Do not expose the local Next.js or Ollama server to the public internet.
+- No cloud fallback or paid API calls in strict-zero mode.
+- Keep a global pause switch, local action log, daily limits and quiet hours before unattended publication.
