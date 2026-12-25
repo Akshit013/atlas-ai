@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 type Source = { title: string; url: string };
+type ContentItem = { id: string; topic: string; audience: string; format: string; platform: string; output: string; createdAt: string };
 type LocalHealth = { checking: boolean; reachable: boolean; installed: boolean; model: string };
 type Agent = { name: string; role: string; detail: string; state: "Ready" | "Standby" | "Planned"; initials: string };
 
@@ -51,6 +52,30 @@ export default function Home() {
   const [localHealth, setLocalHealth] = useState<LocalHealth>({
     checking: true, reachable: false, installed: false, model: "qwen3.5:4b"
   });
+  const [contentTopic, setContentTopic] = useState("Why creators should build an AI-powered content workflow");
+  const [contentFormat, setContentFormat] = useState("carousel");
+  const [contentPlatform, setContentPlatform] = useState("Instagram");
+  const [contentBusy, setContentBusy] = useState(false);
+  const [contentError, setContentError] = useState("");
+  const [contentItems, setContentItems] = useState<ContentItem[]>([]);
+  const [activeContentId, setActiveContentId] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/content", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error("Could not load local drafts");
+        return response.json();
+      })
+      .then(data => {
+        if (!cancelled && Array.isArray(data.items)) {
+          setContentItems(data.items);
+          setActiveContentId(data.items[0]?.id || "");
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,6 +124,32 @@ export default function Home() {
       setError(err instanceof Error ? err.message : "Unexpected research error.");
     } finally {
       setResearching(false);
+    }
+  }
+
+  async function generateContent() {
+    setContentBusy(true);
+    setContentError("");
+    try {
+      const response = await fetch("/api/content/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: contentTopic,
+          audience,
+          format: contentFormat,
+          platform: contentPlatform,
+          sourceContext: research
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not generate content.");
+      setContentItems(current => [data.item, ...current.filter(item => item.id !== data.item.id)]);
+      setActiveContentId(data.item.id);
+    } catch (err) {
+      setContentError(err instanceof Error ? err.message : "Unexpected content generation error.");
+    } finally {
+      setContentBusy(false);
     }
   }
 
@@ -179,7 +230,7 @@ export default function Home() {
           </section>
           <section className="metric-grid" aria-label="Workspace metrics">
             <Metric icon={<Compass size={17}/>} label="RESEARCH RUNS" value="—" note="Your first research run is waiting" tone="violet"/>
-            <Metric icon={<FileText size={17}/>} label="CONTENT PIECES" value="0" note="Nothing generated yet" tone="blue"/>
+            <Metric icon={<FileText size={17}/>} label="CONTENT PIECES" value={String(contentItems.length)} note="Saved locally on this Mac" tone="blue"/>
             <Metric icon={<CalendarDays size={17}/>} label="SCHEDULED POSTS" value="0" note="Connect a channel to begin" tone="orange"/>
             <Metric icon={<TrendingUp size={17}/>} label="TOTAL REACH" value="—" note="Analytics not connected" tone="green"/>
           </section>
@@ -230,7 +281,61 @@ export default function Home() {
               </div>
             </section>
           </div>
-          <section className="panel pipeline-panel" id="content-studio">
+          <section className="panel creator-workbench" id="content-studio">
+            <div className="section-title">
+              <div><div className="panel-kicker">AGENT 02 · LOCAL CONTENT PRODUCTION</div><h2>Creator workbench</h2><p>Generate a platform-ready draft with your local model. Drafts stay on this Mac.</p></div>
+              <span className="ready-tag"><i/> LOCAL ONLY</span>
+            </div>
+            <div className="creator-controls">
+              <div className="field-block creator-topic">
+                <label htmlFor="content-topic">WHAT SHOULD WE CREATE?</label>
+                <input className="plain-input" id="content-topic" value={contentTopic} onChange={e => setContentTopic(e.target.value)} placeholder="Enter a topic or content idea"/>
+              </div>
+              <div className="field-block">
+                <label htmlFor="content-format">FORMAT</label>
+                <select className="plain-input" id="content-format" value={contentFormat} onChange={e => setContentFormat(e.target.value)}>
+                  <option value="carousel">Carousel</option>
+                  <option value="reel">Reel / Short video script</option>
+                  <option value="static">Static post concept</option>
+                  <option value="thread">X thread</option>
+                </select>
+              </div>
+              <div className="field-block">
+                <label htmlFor="content-platform">PLATFORM</label>
+                <select className="plain-input" id="content-platform" value={contentPlatform} onChange={e => setContentPlatform(e.target.value)}>
+                  <option>Instagram</option>
+                  <option>YouTube</option>
+                  <option>Facebook</option>
+                  <option>X</option>
+                </select>
+              </div>
+            </div>
+            <div className="creator-actions">
+              <span><ShieldCheck size={14}/> No paid AI API · local Ollama inference</span>
+              <button className="primary-button" onClick={generateContent} disabled={contentBusy || contentTopic.trim().length < 3 || !localHealth.reachable || !localHealth.installed}>
+                {contentBusy ? <><span className="spinner"/> Creating draft</> : <>Generate draft <WandSparkles size={15}/></>}
+              </button>
+            </div>
+            {contentError && <div className="error-banner">{contentError}</div>}
+            {contentItems.length > 0 && <div className="draft-history">
+              <div className="draft-history-heading"><strong>Saved drafts</strong><span>{contentItems.length} stored locally</span></div>
+              {contentItems.slice(0, 5).map(item => <button key={item.id} className={activeContentId === item.id ? "draft-history-item selected" : "draft-history-item"} onClick={() => setActiveContentId(item.id)}>
+                <span><b>{item.topic}</b><small>{item.platform} · {item.format} · {new Date(item.createdAt).toLocaleString()}</small></span>
+                <ArrowUpRight size={14}/>
+              </button>)}
+              {(() => {
+                const item = contentItems.find(candidate => candidate.id === activeContentId) || contentItems[0];
+                return <div className="draft-output">
+                  <div className="output-head"><div><span className="output-dot"/> DRAFT · {item.platform.toUpperCase()} · {item.format.toUpperCase()}</div>
+                    <button onClick={() => navigator.clipboard?.writeText(item.output)}>Copy draft</button>
+                  </div>
+                  <pre>{item.output}</pre>
+                </div>;
+              })()}
+            </div>}
+          </section>
+
+          <section className="panel pipeline-panel" id="production-pipeline">
             <div className="section-title">
               <div><div className="panel-kicker">FROM IDEA TO DISTRIBUTION</div><h2>Content pipeline</h2><p>One workflow for carousels, static posts, reels and shorts.</p></div>
               <button className="outline-button" onClick={() => goTo("Content studio")}><Clapperboard size={15}/> Open studio</button>
