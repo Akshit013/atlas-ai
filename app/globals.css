@@ -87,3 +87,6 @@ h1,h2,p{margin-top:0}.welcome-row h1{font:800 clamp(27px,3vw,39px)/1.17 Manrope;
 .draft-output pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:540px;overflow:auto;font:10px/1.75 'DM Sans';color:#555b6a;margin:13px 0 0}
 @media(max-width:950px){.creator-controls{grid-template-columns:1fr 1fr}.creator-topic{grid-column:1/-1}}
 @media(max-width:520px){.creator-controls{grid-template-columns:1fr}.creator-topic{grid-column:auto}.creator-actions{align-items:stretch;flex-direction:column}.creator-actions .primary-button{width:100%}}
+
+.draft-output-actions{display:flex;align-items:center;gap:7px}
+.draft-output-actions button{border:1px solid #e5e2fa;background:#fff;border-radius:6px;padding:5px 8px;color:#77708f;font-size:9px}
