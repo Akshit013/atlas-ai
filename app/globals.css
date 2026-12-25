@@ -67,3 +67,23 @@ h1,h2,p{margin-top:0}.welcome-row h1{font:800 clamp(27px,3vw,39px)/1.17 Manrope;
 .local-setup-banner{margin-top:12px;padding:11px 13px;border:1px solid #f4dfb9;border-radius:8px;background:#fff9ef;color:#946b32;font-size:10px;line-height:1.6}
 .local-setup-banner strong{font-weight:700}
 .local-setup-banner code{background:#fff0d5;padding:2px 5px;border-radius:4px;color:#765420}
+
+.creator-workbench{margin-bottom:15px}
+.creator-controls{display:grid;grid-template-columns:minmax(240px,2fr) minmax(130px,.8fr) minmax(130px,.8fr);gap:12px}
+.creator-controls .field-block{margin-bottom:4px}
+.creator-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:13px;border-top:1px solid #f0f1f4}
+.creator-actions>span{display:flex;align-items:center;gap:6px;color:#9399a6;font-size:9px}
+.draft-history{margin-top:16px;border-top:1px solid #ececf2;padding-top:13px}
+.draft-history-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.draft-history-heading strong{font-size:10px}
+.draft-history-heading span{font-size:8px;color:#9a9eaa}
+.draft-history-item{width:100%;border:1px solid #ececf2;background:#fff;border-radius:7px;padding:9px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;margin-top:6px;color:#555b6a}
+.draft-history-item.selected{border-color:#bcb4f2;background:#faf9ff}
+.draft-history-item span{display:block;min-width:0}
+.draft-history-item b{font-size:9px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:680px}
+.draft-history-item small{font-size:8px;color:#969ba8;display:block;margin-top:3px}
+.draft-history-item svg{color:#8175dc;flex-shrink:0}
+.draft-output{margin-top:12px;border:1px solid #e9e6ff;border-radius:9px;background:#fcfbff;padding:13px}
+.draft-output pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:540px;overflow:auto;font:10px/1.75 'DM Sans';color:#555b6a;margin:13px 0 0}
+@media(max-width:950px){.creator-controls{grid-template-columns:1fr 1fr}.creator-topic{grid-column:1/-1}}
+@media(max-width:520px){.creator-controls{grid-template-columns:1fr}.creator-topic{grid-column:auto}.creator-actions{align-items:stretch;flex-direction:column}.creator-actions .primary-button{width:100%}}
