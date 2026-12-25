@@ -6,3 +6,10 @@ node_modules
 dist
 coverage
 .DS_Store
+
+# Local-only runtime data and media outputs
+data/
+storage/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
