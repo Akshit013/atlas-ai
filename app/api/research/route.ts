@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { chatWithLocalModel } from "@/lib/ai/ollama";
 import { discoverResearchSources } from "@/lib/research/sources";
+import { saveResearchRun } from "@/lib/local-db";
 
 export const runtime = "nodejs";
 export const maxDuration = 180;
@@ -89,7 +90,16 @@ ${sourcePack}`
       }
     ], { temperature: 0.2, numCtx: 8192, timeoutMs: 150_000 });
 
+    const researchId = saveResearchRun({
+      topic,
+      audience,
+      result: response.text,
+      sources: discovery.sources,
+      providers: discovery.providers
+    });
+
     return NextResponse.json({
+      researchId,
       result: response.text,
       sources: discovery.sources,
       sourceProviders: discovery.providers,
