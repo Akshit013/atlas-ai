@@ -133,10 +133,15 @@ export function saveContentDraft(input: Omit<ContentRecord, "id" | "createdAt">)
 }
 
 export function listContentDrafts(limit = 20): ContentRecord[] {
-  return getLocalDb().prepare(`
+  const rows = getLocalDb().prepare(`
     select id, topic, audience, format, platform, output, created_at
     from content_drafts order by created_at desc limit ?
-  `).all(Math.max(1, Math.min(limit, 100))).map((row: any) => ({
+  `).all(Math.max(1, Math.min(limit, 100))) as Array<{
+    id: string; topic: string; audience: string; format: string;
+    platform: string; output: string; created_at: string;
+  }>;
+
+  return rows.map(row => ({
     id: row.id,
     topic: row.topic,
     audience: row.audience,
@@ -144,5 +149,5 @@ export function listContentDrafts(limit = 20): ContentRecord[] {
     platform: row.platform,
     output: row.output,
     createdAt: row.created_at
-  })) as ContentRecord[];
+  }));
 }
