@@ -1,55 +1,71 @@
 # ATLAS AI architecture
 
-## Local-first runtime
+## Strict-zero local runtime
 
 ```text
 Browser
-  -> Next.js application
-       -> Dashboard and task APIs
-       -> Scout research endpoint
-            -> GDELT DOC public article-search API (no API key)
-            -> Google News RSS fallback (no API key)
-            -> local Ollama provider on 127.0.0.1:11434
-                 -> Qwen 3.5 4B by default
-       -> Supabase Auth / Postgres / Storage (planned)
-       -> Redis + BullMQ workers (planned)
-            -> research, media render, publish and analytics jobs
+  -> Next.js on the Mac
+       -> Dashboard and APIs
+       -> Scout
+            -> GDELT public article metadata
+            -> Google News RSS
+            -> Ollama local model on 127.0.0.1:11434
+       -> Writer / Strategist (local Ollama)
+       -> SQLite at data/atlas.sqlite
+       -> Local media folders (planned)
+       -> ComfyUI local image generation (planned)
+       -> FFmpeg local video assembly (planned)
+       -> Whisper local transcription (planned)
+       -> Local worker/scheduler (planned)
+       -> Export packages for manual publishing
 ```
 
-## Local inference provider
-- ATLAS calls Ollama's local `POST /api/chat` endpoint with streaming disabled.
-- Model is configured by `OLLAMA_MODEL` (default `qwen3.5:4b`).
-- Ollama base URL defaults to `http://127.0.0.1:11434` and is restricted to loopback hosts.
-- No cloud fallback is implemented. If Ollama is offline or the model is missing, the API returns a setup error.
-- The health endpoint checks `/api/tags` and reports whether the configured model is installed.
+## Local AI provider
+- Ollama's local `POST /api/chat` endpoint is used with streaming disabled.
+- Model defaults to `qwen3.5:4b` and is configurable through `OLLAMA_MODEL`.
+- Base URL defaults to `http://127.0.0.1:11434` and is restricted to loopback hosts.
+- No cloud fallback is implemented.
+- Health checks `/api/tags` to verify Ollama and model availability.
+
+## Local persistence
+- better-sqlite3 creates `data/atlas.sqlite` automatically.
+- Research results and source metadata are kept in the local database.
+- Generated content drafts are kept in the local database.
+- The data folder is gitignored and should be backed up by the owner.
+- No hosted DB, Redis or remote storage is needed for current features.
 
 ## Scout workflow
-1. Validate topic, target audience and requested platforms.
-2. Search GDELT for recent public article metadata.
+1. Validate topic, audience and platforms.
+2. Query GDELT public article metadata.
 3. Use Google News RSS as a no-key fallback/additional source set.
 4. Deduplicate and date-sort source records.
-5. Pass only collected titles, publisher domains, dates, URLs and available RSS snippets to the local model.
-6. The local model produces source-ID references, content angles, platform adaptations and a fact-check checklist.
-7. Display source links separately so the creator can inspect the original pages.
+5. Pass titles, publisher domains, dates, URLs and available RSS snippets to Ollama.
+6. Generate a source-ID-referenced brief, content angles and fact-check checklist.
+7. Save the brief and sources to local SQLite.
 
-Important evidence limitation: search metadata and RSS descriptions are not equivalent to reading full articles. Scout must disclose this limitation and avoid unsupported factual claims.
+Search metadata and RSS snippets are not equivalent to reading full articles. The model must disclose this limitation and avoid unsupported factual claims.
 
-## Future end-to-end workflow
-1. Define niche, target audience, voice, cadence and exclusions.
-2. Scout finds recent public topics and records source evidence.
-3. Strategist scores ideas by relevance, freshness, evidence quality and format fit.
-4. Writer creates hooks, scripts, captions, CTAs and platform variants using local inference.
-5. Creator generates media locally where hardware allows and stores assets.
-6. QA checks claims, rights, dimensions, duplication and platform constraints.
-7. Publisher dispatches idempotent jobs to supported official platform APIs.
-8. Analyst ingests available metrics and informs future recommendations.
+## Creator workflow
+1. Validate the topic, platform and format.
+2. Ask local Ollama to produce a carousel, short-video script, static-post brief or X thread.
+3. Store the draft in SQLite.
+4. Future local ComfyUI/FFmpeg/Whisper workers produce media and attach assets to the draft.
+5. Export the platform package locally.
 
-## Platform boundaries
-- Instagram and Facebook: Meta publishing APIs require supported account types, permissions and app review where applicable.
-- YouTube: Data API OAuth scopes, quota and upload processing rules apply.
-- X: posting and analytics depend on current API access tier and scopes.
-- No private competitor metrics or unrestricted access to trending/reel data is assumed.
-- Do not scrape private data, bypass API controls or automate unsolicited bulk DMs.
+## Strict-zero publishing design
+- Instagram: manual upload by default because Meta must fetch media from a public URL; local-only disk paths do not satisfy this. Only add official API publishing after eligibility, permissions and a zero-cost public HTTPS media-delivery path are confirmed.
+- Facebook: official Page API may be available with eligible permissions; use manual export in the initial strict-zero mode.
+- YouTube: optional official Data API uploader can use free daily quota and direct local upload, subject to OAuth and project requirements.
+- X: export thread text; no X API call in strict-zero mode because API writes are paid.
+- No browser automation that bypasses platform controls or uses personal session cookies.
+
+## Local scheduling
+A local worker can process jobs while the Mac is awake, connected and running. It does not offer always-on cloud availability and must not imply jobs run while the Mac is off or asleep.
 
 ## Operational controls
-Credentials stay server-side; refresh tokens must be encrypted at rest. Every publish job needs an idempotency key, bounded retries, provider response logging and a user-visible audit trail. Autopilot has per-account limits, quiet hours, a kill switch and hard stops for rights/safety/policy failures.
+- No paid cloud fallback.
+- Local API endpoints bind to loopback by default.
+- Keep secrets server-side and local DB/media private.
+- Publishing jobs require idempotency keys, bounded retries and audit logs.
+- Include per-account limits, quiet hours, resource limits and an emergency pause.
+- Require rights, fact and platform-policy checks before publication.
