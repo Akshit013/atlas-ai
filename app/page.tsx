@@ -52,6 +52,7 @@ export default function Home() {
   const [localHealth, setLocalHealth] = useState<LocalHealth>({
     checking: true, reachable: false, installed: false, model: "qwen3.5:4b"
   });
+  const [researchRunCount, setResearchRunCount] = useState(0);
   const [contentTopic, setContentTopic] = useState("Why creators should build an AI-powered content workflow");
   const [contentFormat, setContentFormat] = useState("carousel");
   const [contentPlatform, setContentPlatform] = useState("Instagram");
@@ -72,6 +73,15 @@ export default function Home() {
           setContentItems(data.items);
           setActiveContentId(data.items[0]?.id || "");
         }
+      })
+      .catch(() => {});
+    fetch("/api/research/history", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error("Could not load research history");
+        return response.json();
+      })
+      .then(data => {
+        if (!cancelled && Array.isArray(data.items)) setResearchRunCount(data.items.length);
       })
       .catch(() => {});
     return () => { cancelled = true; };
@@ -119,6 +129,7 @@ export default function Home() {
       if (!response.ok) throw new Error(data.error || "Research failed. Please try again.");
       setResearch(data.result || "");
       setSources(Array.isArray(data.sources) ? data.sources : []);
+      setResearchRunCount(current => current + 1);
       setActive("Research");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unexpected research error.");
@@ -229,7 +240,7 @@ export default function Home() {
             </div>
           </section>
           <section className="metric-grid" aria-label="Workspace metrics">
-            <Metric icon={<Compass size={17}/>} label="RESEARCH RUNS" value="—" note="Your first research run is waiting" tone="violet"/>
+            <Metric icon={<Compass size={17}/>} label="RESEARCH RUNS" value={String(researchRunCount)} note="Saved locally on this Mac" tone="violet"/>
             <Metric icon={<FileText size={17}/>} label="CONTENT PIECES" value={String(contentItems.length)} note="Saved locally on this Mac" tone="blue"/>
             <Metric icon={<CalendarDays size={17}/>} label="SCHEDULED POSTS" value="0" note="Connect a channel to begin" tone="orange"/>
             <Metric icon={<TrendingUp size={17}/>} label="TOTAL REACH" value="—" note="Analytics not connected" tone="green"/>
