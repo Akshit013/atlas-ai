@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import {
   getVisualJob,
   listVisualAssets,
@@ -115,7 +116,7 @@ export async function GET(
     const completedAssets = [];
     for (const imageRef of imageRefs) {
       const bytes = await downloadComfyImage(imageRef);
-      const assetId = crypto.randomUUID();
+      const assetId = randomUUID();
       const filename = "atlas-" + assetId.slice(0, 8) + ".png";
       const filePath = path.join(outputDirectory, assetId + ".png");
       await writeFile(filePath, bytes, { flag: "wx" });
