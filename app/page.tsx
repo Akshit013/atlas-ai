@@ -5,13 +5,15 @@ import {
   Activity, ArrowUpRight, Bell, CalendarDays, ChevronDown, Clapperboard,
   Clock3, Compass, FileText, Globe2, Instagram, LayoutDashboard,
   LifeBuoy, Menu, MessageSquare, MoreHorizontal, Plus, Radio, Search,
-  Send, Settings2, ShieldCheck, Sparkles, TrendingUp, WandSparkles,
+  Send, Settings2, ShieldCheck, Sparkles, TrendingUp, WandSparkles, ImagePlus, RefreshCw, Download,
   X, Youtube, Zap
 } from "lucide-react";
 
 type Source = { title: string; url: string };
 type ContentItem = { id: string; topic: string; audience: string; format: string; platform: string; output: string; createdAt: string };
 type LocalHealth = { checking: boolean; reachable: boolean; installed: boolean; model: string };
+type VisualStatus = { checking: boolean; reachable: boolean; checkpoints: string[]; error?: string };
+type VisualAsset = { id: string; filename: string; prompt: string; checkpoint: string; ratio: string; createdAt: string; url: string };
 type Agent = { name: string; role: string; detail: string; state: "Ready" | "Standby" | "Planned"; initials: string };
 
 const navigation = [
@@ -60,6 +62,16 @@ export default function Home() {
   const [contentError, setContentError] = useState("");
   const [contentItems, setContentItems] = useState<ContentItem[]>([]);
   const [activeContentId, setActiveContentId] = useState("");
+  const [visualStatus, setVisualStatus] = useState<VisualStatus>({ checking: true, reachable: false, checkpoints: [] });
+  const [visualPrompt, setVisualPrompt] = useState("Premium editorial social media graphic about AI-powered content creation, bold modern art direction, rich violet and midnight navy palette, strong focal point, clean composition, no text, professional brand campaign");
+  const [visualNegative, setVisualNegative] = useState("blurry, low quality, distorted, malformed hands, extra fingers, watermark, logo, random letters, unreadable text");
+  const [visualRatio, setVisualRatio] = useState("portrait");
+  const [visualCheckpoint, setVisualCheckpoint] = useState("");
+  const [visualBusy, setVisualBusy] = useState(false);
+  const [visualMessage, setVisualMessage] = useState("");
+  const [visualError, setVisualError] = useState("");
+  const [visualJobId, setVisualJobId] = useState("");
+  const [visualAssets, setVisualAssets] = useState<VisualAsset[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,6 +95,31 @@ export default function Home() {
       .then(data => {
         if (!cancelled && Array.isArray(data.items)) setResearchRunCount(data.items.length);
       })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const refreshVisualStatus = async () => {
+      try {
+        const response = await fetch("/api/visual/status", { cache: "no-store" });
+        const data = await response.json();
+        if (cancelled) return;
+        const checkpoints = Array.isArray(data.checkpoints) ? data.checkpoints as string[] : [];
+        setVisualStatus({ checking: false, reachable: Boolean(data.reachable), checkpoints, error: data.error });
+        setVisualCheckpoint(current => current && checkpoints.includes(current) ? current : checkpoints[0] || "");
+      } catch (error) {
+        if (!cancelled) setVisualStatus({
+          checking: false, reachable: false, checkpoints: [],
+          error: error instanceof Error ? error.message : "ComfyUI is unavailable."
+        });
+      }
+    };
+    refreshVisualStatus();
+    fetch("/api/visual/assets", { cache: "no-store" })
+      .then(async response => response.ok ? response.json() : { assets: [] })
+      .then(data => { if (!cancelled && Array.isArray(data.assets)) setVisualAssets(data.assets); })
       .catch(() => {});
     return () => { cancelled = true; };
   }, []);
@@ -180,6 +217,64 @@ export default function Home() {
       setContentError(err instanceof Error ? err.message : "Unexpected content generation error.");
     } finally {
       setContentBusy(false);
+    }
+  }
+
+  async function pollVisualJob(jobId: string) {
+    setVisualBusy(true);
+    setVisualError("");
+    setVisualJobId(jobId);
+    try {
+      for (let attempt = 0; attempt < 300; attempt += 1) {
+        await new Promise(resolve => window.setTimeout(resolve, 2000));
+        const response = await fetch("/api/visual/jobs/" + jobId, { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok && response.status !== 503) {
+          throw new Error(data.error || "Image generation failed.");
+        }
+        const status = data.job?.status;
+        if (status === "completed") {
+          const assets = Array.isArray(data.assets) ? data.assets as VisualAsset[] : [];
+          setVisualAssets(current => [...assets, ...current.filter(item => !assets.some(asset => asset.id === item.id))]);
+          setVisualMessage("Image saved locally on this Mac.");
+          setVisualJobId("");
+          return;
+        }
+        if (status === "failed") throw new Error(data.error || data.job?.error || "ComfyUI could not generate the image.");
+        setVisualMessage(status === "running" ? "ComfyUI is rendering your image…" : "Image queued in ComfyUI…");
+        if (data.error && response.status === 503) {
+          setVisualMessage("Waiting for ComfyUI…");
+        }
+      }
+      setVisualMessage("This render is taking longer than expected. The job is still saved; select Check status to continue tracking it.");
+    } catch (error) {
+      setVisualError(error instanceof Error ? error.message : "Unexpected image-generation error.");
+    } finally {
+      setVisualBusy(false);
+    }
+  }
+
+  async function generateVisual() {
+    setVisualBusy(true);
+    setVisualError("");
+    setVisualMessage("Sending image workflow to local ComfyUI…");
+    try {
+      const response = await fetch("/api/visual/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: visualPrompt,
+          negativePrompt: visualNegative,
+          ratio: visualRatio,
+          checkpoint: visualCheckpoint
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not start local image generation.");
+      await pollVisualJob(data.job.id);
+    } catch (error) {
+      setVisualError(error instanceof Error ? error.message : "Unexpected image-generation error.");
+      setVisualBusy(false);
     }
   }
 
@@ -365,6 +460,78 @@ export default function Home() {
                   <pre>{item.output}</pre>
                 </div>;
               })()}
+            </div>}
+          </section>
+
+                    <section className="panel visual-workbench" id="visual-studio">
+            <div className="section-title">
+              <div>
+                <div className="panel-kicker">AGENT 03 · LOCAL IMAGE GENERATION</div>
+                <h2>Visual studio</h2>
+                <p>Create actual images on your Mac with ComfyUI. No cloud image API.</p>
+              </div>
+              <span className={"ready-tag " + (visualStatus.reachable && visualStatus.checkpoints.length ? "" : "not-ready")}>
+                <i/> {visualStatus.checking ? "CHECKING" : !visualStatus.reachable ? "COMFYUI OFFLINE" : visualStatus.checkpoints.length ? "LOCAL MODELS READY" : "ADD MODEL"}
+              </span>
+            </div>
+            {!visualStatus.checking && !visualStatus.reachable && <div className="local-setup-banner">
+              <strong>ComfyUI is not connected.</strong> Install and open ComfyUI Desktop on this Mac. ATLAS checks the local API at 127.0.0.1:8188.
+              <a href="https://www.comfy.org/download" target="_blank" rel="noreferrer"> Get ComfyUI</a>
+            </div>}
+            {visualStatus.reachable && !visualStatus.checkpoints.length && <div className="local-setup-banner">
+              <strong>ComfyUI is running, but no checkpoint model was found.</strong> Add a compatible .safetensors checkpoint to ComfyUI's models/checkpoints folder, then refresh the model list.
+            </div>}
+            <div className="visual-prompt-grid">
+              <div className="field-block visual-prompt-field">
+                <label htmlFor="visual-prompt">DESCRIBE THE IMAGE</label>
+                <textarea id="visual-prompt" className="visual-textarea" rows={4} value={visualPrompt} onChange={event => setVisualPrompt(event.target.value)} placeholder="Describe subject, style, lighting, composition and palette…"/>
+              </div>
+              <div className="field-block">
+                <label htmlFor="visual-ratio">ASPECT RATIO</label>
+                <select id="visual-ratio" className="plain-input" value={visualRatio} onChange={event => setVisualRatio(event.target.value)}>
+                  <option value="portrait">Portrait · 4:5 post</option>
+                  <option value="story">Vertical · 9:16 story/reel</option>
+                  <option value="square">Square · 1:1</option>
+                  <option value="landscape">Landscape · 3:2</option>
+                </select>
+              </div>
+              <div className="field-block">
+                <label htmlFor="visual-checkpoint">LOCAL MODEL</label>
+                <select id="visual-checkpoint" className="plain-input" value={visualCheckpoint} onChange={event => setVisualCheckpoint(event.target.value)} disabled={!visualStatus.checkpoints.length}>
+                  {visualStatus.checkpoints.length ? visualStatus.checkpoints.map(name => <option key={name} value={name}>{name}</option>) : <option value="">No model installed</option>}
+                </select>
+              </div>
+            </div>
+            <details className="visual-advanced">
+              <summary>Negative prompt and advanced settings</summary>
+              <div className="field-block">
+                <label htmlFor="visual-negative">WHAT TO AVOID</label>
+                <textarea id="visual-negative" className="visual-textarea" rows={2} value={visualNegative} onChange={event => setVisualNegative(event.target.value)}/>
+              </div>
+              <p>ATLAS uses a lightweight local workflow: 18 sampling steps, batch size 1. Output dimensions are tuned for a 16 GB Apple Silicon Mac.</p>
+            </details>
+            <div className="visual-actions">
+              <span><ShieldCheck size={14}/> Generated images are saved in data/media/images on this Mac.</span>
+              <div className="visual-action-buttons">
+                {visualJobId && !visualBusy && <button className="outline-button" onClick={() => pollVisualJob(visualJobId)}><RefreshCw size={14}/> Check status</button>}
+                <button className="primary-button" onClick={generateVisual} disabled={visualBusy || !visualStatus.reachable || !visualStatus.checkpoints.length || visualPrompt.trim().length < 8}>
+                  {visualBusy ? <><span className="spinner"/> Generating image</> : <><ImagePlus size={15}/> Generate image</>}
+                </button>
+              </div>
+            </div>
+            {visualMessage && <div className="visual-message"><span className="output-dot"/>{visualMessage}</div>}
+            {visualError && <div className="error-banner">{visualError}</div>}
+            {visualAssets.length > 0 && <div className="visual-gallery">
+              <div className="draft-history-heading"><strong>Generated images</strong><span>{visualAssets.length} saved locally</span></div>
+              <div className="visual-gallery-grid">
+                {visualAssets.slice(0, 8).map(asset => <figure className="visual-image-card" key={asset.id}>
+                  <a href={asset.url} target="_blank" rel="noreferrer"><img src={asset.url} alt={asset.prompt} loading="lazy"/></a>
+                  <figcaption>
+                    <span>{asset.checkpoint}</span>
+                    <a href={asset.url} download={asset.filename}><Download size={13}/> Save image</a>
+                  </figcaption>
+                </figure>)}
+              </div>
             </div>}
           </section>
 
