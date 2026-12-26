@@ -239,7 +239,7 @@ export default function Home() {
           </div>
           <div className="topbar-right">
             <span className={"system-status " + (localHealth.reachable && localHealth.installed ? "online" : "offline")}>
-              <i/> {localHealth.checking ? "Checking local AI" : localHealth.reachable ? localHealth.installed ? "Local AI ready" : "Model not installed" : "Ollama offline"}
+              <i/> {localHealth.checking ? "Checking Ollama" : localHealth.reachable ? localHealth.installed ? "Ollama online" : "Model not installed" : "Ollama offline"}
             </span>
             <button className="icon-button" aria-label="Search"><Search size={17}/></button>
             <button className="icon-button" aria-label="Notifications"><Bell size={17}/></button>
@@ -270,7 +270,7 @@ export default function Home() {
                 <div className="heading-icon scout-icon"><Compass size={18}/></div>
                 <div><div className="panel-kicker">AGENT 01 · LIVE WEB RESEARCH</div><h2>Scout research desk</h2><p>Give Scout a niche or question. It will return current findings, sources and content angles.</p></div>
                 <span className={"ready-tag " + (localHealth.reachable && localHealth.installed ? "" : "not-ready")}>
-                  <i/> {localHealth.checking ? "CHECKING" : localHealth.reachable ? localHealth.installed ? "LOCAL READY" : "PULL MODEL" : "OLLAMA OFFLINE"}
+                  <i/> {localHealth.checking ? "CHECKING" : localHealth.reachable ? localHealth.installed ? "MODEL INSTALLED" : "PULL MODEL" : "OLLAMA OFFLINE"}
                 </span>
               </div>
               <div className="field-block">
