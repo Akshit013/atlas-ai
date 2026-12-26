@@ -220,6 +220,29 @@ export default function Home() {
     }
   }
 
+  async function refreshVisualConnection() {
+    setVisualStatus(current => ({ ...current, checking: true }));
+    try {
+      const response = await fetch("/api/visual/status", { cache: "no-store" });
+      const data = await response.json();
+      const checkpoints = Array.isArray(data.checkpoints) ? data.checkpoints as string[] : [];
+      setVisualStatus({
+        checking: false,
+        reachable: Boolean(data.reachable),
+        checkpoints,
+        error: data.error
+      });
+      setVisualCheckpoint(current => current && checkpoints.includes(current) ? current : checkpoints[0] || "");
+    } catch (error) {
+      setVisualStatus({
+        checking: false,
+        reachable: false,
+        checkpoints: [],
+        error: error instanceof Error ? error.message : "ComfyUI is unavailable."
+      });
+    }
+  }
+
   async function pollVisualJob(jobId: string) {
     setVisualBusy(true);
     setVisualError("");
@@ -470,9 +493,12 @@ export default function Home() {
                 <h2>Visual studio</h2>
                 <p>Create actual images on your Mac with ComfyUI. No cloud image API.</p>
               </div>
-              <span className={"ready-tag " + (visualStatus.reachable && visualStatus.checkpoints.length ? "" : "not-ready")}>
-                <i/> {visualStatus.checking ? "CHECKING" : !visualStatus.reachable ? "COMFYUI OFFLINE" : visualStatus.checkpoints.length ? "LOCAL MODELS READY" : "ADD MODEL"}
-              </span>
+              <div className="visual-heading-actions">
+                <span className={"ready-tag " + (visualStatus.reachable && visualStatus.checkpoints.length ? "" : "not-ready")}>
+                  <i/> {visualStatus.checking ? "CHECKING" : !visualStatus.reachable ? "COMFYUI OFFLINE" : visualStatus.checkpoints.length ? "LOCAL MODELS READY" : "ADD MODEL"}
+                </span>
+                <button className="subtle-action" onClick={refreshVisualConnection} disabled={visualStatus.checking}><RefreshCw size={13}/> Refresh</button>
+              </div>
             </div>
             {!visualStatus.checking && !visualStatus.reachable && <div className="local-setup-banner">
               <strong>ComfyUI is not connected.</strong> Install and open ComfyUI Desktop on this Mac. ATLAS checks the local API at 127.0.0.1:8188.
