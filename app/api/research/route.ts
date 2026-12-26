@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       }, { status: 502 });
     }
 
-    const sourcePack = discovery.sources.map((source, index) => {
+    const sourcePack = discovery.sources.slice(0, 8).map((source, index) => {
       const date = source.publishedAt ? new Date(source.publishedAt).toLocaleString("en-IN", {
         dateStyle: "medium",
         timeStyle: "short",
@@ -69,15 +69,15 @@ export async function POST(request: NextRequest) {
 
 You are given search-result metadata and, sometimes, a short RSS snippet. You have NOT necessarily read the full linked articles. Do not present headline-level metadata as verified article content. Do not invent statistics, quotations, product features, dates, company announcements or market claims. Use only claims supported by the provided source records. Cite supporting records inline as [S1], [S2], etc. If evidence is thin, say so and recommend opening the source before publishing. Clearly separate observations from creative recommendations.
 
-Return a practical creator research brief with:
+Return a compact creator research brief (aim for 500-700 words):
 1. EXECUTIVE SUMMARY — what the source set indicates and its limitations.
-2. CURRENT DEVELOPMENTS — date-aware observations supported by source IDs.
-3. FIVE CONTENT OPPORTUNITIES — each with rank, hook, angle, audience relevance, recommended format and source IDs; label ideas as recommendations, not facts.
-4. PLATFORM ADAPTATION — an Instagram carousel, short video/YouTube Short, Facebook post and X thread concept.
-5. FACT-CHECK CHECKLIST — what needs opening/verification before publishing.
+2. CURRENT DEVELOPMENTS — up to three date-aware observations supported by source IDs.
+3. FIVE CONTENT OPPORTUNITIES — each with a concise hook, angle, format and source IDs.
+4. PLATFORM ADAPTATION — one concise suggestion each for Instagram, YouTube, Facebook and X.
+5. FACT-CHECK CHECKLIST — the most important items to verify before publishing.
 6. RECOMMENDED NEXT ACTION — the strongest idea to develop.
 
-Be specific, concise and honest. Do not claim that something is viral or trending merely because it appears in this result set.`
+Be specific and concise. Do not claim that something is viral or trending merely because it appears in this result set.`
       },
       {
         role: "user",
@@ -90,7 +90,7 @@ Analyze the following current public search results. They are evidence for disco
 
 ${sourcePack}`
       }
-    ], { temperature: 0.2, numCtx: 4096, timeoutMs: 240_000 });
+    ], { temperature: 0.2, numCtx: 4096, numPredict: 900, think: false, timeoutMs: 180_000 });
 
     stage = "local database save";
     const researchId = saveResearchRun({
