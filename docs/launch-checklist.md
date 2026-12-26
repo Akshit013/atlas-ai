@@ -1,19 +1,24 @@
 # Local launch checklist
 
-## First local run
+## Local AI and text creation
 - [ ] Install Ollama for macOS and open the app.
 - [ ] Download `qwen3.5:4b` with `ollama pull qwen3.5:4b`.
 - [ ] Confirm model is installed with `ollama list`.
 - [ ] Copy `.env.example` to `.env.local`; no API key is required.
 - [ ] Run `npm install` and `npm run dev`.
-- [ ] Confirm dashboard status reads Local AI ready.
+- [ ] Confirm dashboard reports Ollama online.
 - [ ] Run one Scout search and one Creator draft.
-- [ ] Confirm `data/atlas.sqlite` is created.
-- [ ] Back up `data/` if research and drafts need to be retained.
 
-## Before local media production
-- [ ] Install ComfyUI local build and download a compatible model.
-- [ ] Test one low-resolution image workflow before increasing resolution.
+## Local image generation
+- [ ] Install ComfyUI Desktop for Apple Silicon from https://www.comfy.org/download.
+- [ ] Open ComfyUI Desktop and confirm its local interface/API is running on port 8188.
+- [ ] Install one compatible checkpoint model into ComfyUI's `models/checkpoints` folder.
+- [ ] Start or restart ComfyUI after installing the checkpoint if it is not detected.
+- [ ] Open ATLAS and confirm Visual Studio reports Local models ready.
+- [ ] Generate one square or portrait test image.
+- [ ] Confirm the image appears in Visual Studio and is stored below `data/media/images`.
+
+## Local media production (planned)
 - [ ] Install FFmpeg and confirm `ffmpeg -version`.
 - [ ] Install local Whisper and confirm transcription on a short test clip.
 - [ ] Check available disk space and model storage.
@@ -28,6 +33,6 @@
 
 ## Safety
 - Never commit `.env.local`, SQLite data, OAuth secrets, refresh tokens or media.
-- Do not expose the local Next.js or Ollama server to the public internet.
+- Do not expose the local Next.js, Ollama or ComfyUI server to the public internet.
 - No cloud fallback or paid API calls in strict-zero mode.
 - Keep a global pause switch, local action log, daily limits and quiet hours before unattended publication.
