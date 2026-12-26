@@ -3,7 +3,7 @@ import { chatWithLocalModel } from "@/lib/ai/ollama";
 import { saveContentDraft } from "@/lib/local-db";
 
 export const runtime = "nodejs";
-export const maxDuration = 180;
+export const maxDuration = 240;
 
 const FORMATS = new Set(["carousel", "reel", "static", "thread"]);
 const PLATFORMS = new Set(["Instagram", "YouTube", "Facebook", "X"]);
@@ -60,7 +60,7 @@ ${sourceContext ? `Research context (use cautiously; verify important claims aga
 
 Use useful headings and clear line breaks. End with a short "FACT CHECK BEFORE POSTING" section listing anything that needs verification. For X, keep the thread within practical post lengths. For Instagram/YouTube/Facebook, adapt language and CTA to the named platform.`
       }
-    ], { temperature: 0.55, numCtx: 8192, timeoutMs: 150_000 });
+    ], { temperature: 0.55, numCtx: 4096, timeoutMs: 240_000 });
 
     const record = saveContentDraft({
       topic,
@@ -73,11 +73,14 @@ Use useful headings and clear line breaks. End with a short "FACT CHECK BEFORE P
     return NextResponse.json({ item: record, model: response.model, generatedLocally: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected content generation error.";
-    const isUnavailable = /fetch failed|ECONNREFUSED|timed out|abort|not installed|model .*not found/i.test(message);
-    return NextResponse.json({
-      error: isUnavailable && /fetch failed|ECONNREFUSED|timed out|abort/i.test(message)
-        ? "ATLAS cannot reach Ollama. Open the Ollama app on your Mac and try again."
-        : message
-    }, { status: isUnavailable ? 503 : 502 });
+    const isTimeout = /timed out|timeout|abort/i.test(message);
+    const isConnectionError = /fetch failed|ECONNREFUSED|ECONNRESET|EHOSTUNREACH/i.test(message);
+    const isUnavailable = isConnectionError || isTimeout || /not installed|model .*not found/i.test(message);
+    const userMessage = isTimeout
+      ? "Ollama is online, but the local model took too long to generate this draft. Retry; the first response can take longer while the model loads."
+      : isConnectionError
+        ? "Ollama was reachable during the health check, but the generation request could not connect. Restart the Ollama app and retry."
+        : message;
+    return NextResponse.json({ error: userMessage, detail: message }, { status: isUnavailable ? 503 : 502 });
   }
 }
