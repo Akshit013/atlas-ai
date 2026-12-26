@@ -20,6 +20,7 @@ const navigation = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Research", icon: Compass },
   { label: "Content studio", icon: Clapperboard },
+  { label: "Visual studio", icon: ImagePlus },
   { label: "Calendar", icon: CalendarDays },
   { label: "Analytics", icon: TrendingUp },
   { label: "Agents", icon: Sparkles },
@@ -30,7 +31,7 @@ const agents: Agent[] = [
   { name: "Scout", role: "Research intelligence", detail: "Finds timely topics and source evidence", state: "Ready", initials: "SC" },
   { name: "Strategist", role: "Content planning", detail: "Turns research into a publishing plan", state: "Planned", initials: "ST" },
   { name: "Writer", role: "Copy and storytelling", detail: "Creates hooks, scripts and captions", state: "Planned", initials: "WR" },
-  { name: "Creator", role: "Creative production", detail: "Builds visual and video assets", state: "Planned", initials: "CR" },
+  { name: "Creator", role: "Creative production", detail: "Text drafts ready; image engine uses local ComfyUI", state: "Standby", initials: "CR" },
   { name: "Publisher", role: "Distribution", detail: "Schedules content across your channels", state: "Planned", initials: "PB" },
   { name: "Analyst", role: "Performance learning", detail: "Measures results and finds patterns", state: "Planned", initials: "AN" }
 ];
