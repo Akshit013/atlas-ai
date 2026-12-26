@@ -1,51 +1,60 @@
 # ATLAS AI — Personal Content Operating System
 
-ATLAS is a local-first personal AI content workstation for researching, planning, producing and preparing content for Instagram, YouTube, Facebook and X.
+ATLAS is a local-first personal AI content workstation for researching, planning, writing and producing visuals for Instagram, YouTube, Facebook and X.
 
 ## Current local features
 - Responsive Next.js command-center dashboard.
 - Local Ollama provider (default `qwen3.5:4b`); no paid model fallback.
-- Scout searches public article metadata through GDELT and Google News RSS, then creates a source-linked research brief locally.
-- Research runs and Writer drafts persist in a local SQLite database at `data/atlas.sqlite`.
-- Creator workbench generates carousel copy, reel/short scripts, static-post briefs and X threads.
-- Health endpoint checks Ollama and configured model availability.
-- Generated data stays on the Mac unless the owner deliberately exports it.
+- Scout uses free public GDELT and Google News RSS discovery, then creates a source-linked research brief locally.
+- Research runs and Writer drafts persist in SQLite at `data/atlas.sqlite`.
+- Creator generates carousel copy, reel/short scripts, static-post briefs and X threads.
+- Visual Studio connects to local ComfyUI, discovers installed checkpoints, queues a text-to-image workflow, tracks completion and saves PNGs locally.
+- Generated image files are stored in `data/media/images`; the database stores their metadata.
+- Health/status endpoints check Ollama and ComfyUI independently.
 
 ## Local setup (Apple Silicon Mac)
 1. Install Ollama from [ollama.com/download](https://ollama.com/download) and open the app.
 2. In Terminal, run `ollama pull qwen3.5:4b`.
-3. Install Node.js 20.9 or newer.
-4. Pull the repository, then copy `.env.example` to `.env.local`.
-5. Run `npm install` and `npm run dev`.
-6. Open http://localhost:3000.
+3. Install ComfyUI Desktop from [comfy.org/download](https://www.comfy.org/download) and open its local app.
+4. Install a compatible Stable Diffusion checkpoint in ComfyUI's `models/checkpoints` folder. For a 16 GB Mac, begin with a modest SD 1.5 checkpoint instead of a large workflow.
+5. Install Node.js 20.9 or newer.
+6. Copy `.env.example` to `.env.local`.
+7. Run `npm install` and `npm run dev`.
+8. Open http://127.0.0.1:3000.
 
-Default settings:
+Default local settings:
 ```env
 OLLAMA_BASE_URL=http://127.0.0.1:11434
 OLLAMA_MODEL=qwen3.5:4b
 OLLAMA_KEEP_ALIVE=10m
+COMFYUI_BASE_URL=http://127.0.0.1:8188
 ATLAS_DATA_DIR=./data
 ```
 
-No OpenAI key, hosted AI service, Supabase project, Redis service or paid cloud database is required for the current local workflow.
+No OpenAI key, hosted AI service, Supabase project, Redis service, image API or paid cloud database is required for the local workflow.
+
+## Visual Studio
+ComfyUI must be running locally on port 8188 and at least one compatible checkpoint must be installed. ATLAS uses ComfyUI's local HTTP API to submit a standard checkpoint-based text-to-image workflow and poll its history. The generated image is copied into `data/media/images` and served through an ATLAS local route.
+
+Supported starting aspect ratios: square, 4:5 portrait, 9:16 story and landscape. The initial workflow uses one image per job, 18 sampling steps and conservative dimensions for an M4 Mac with 16 GB unified memory. Generation speed depends on model, resolution, memory pressure and thermal state.
 
 ## Local persistence
-ATLAS creates `data/atlas.sqlite` automatically when research or content is first saved. The `data/` folder is intentionally excluded from Git because it contains private research and generated content. Back up this folder yourself if you want to preserve your workspace.
+ATLAS creates `data/atlas.sqlite` automatically. Research, drafts, image jobs and generated-asset metadata stay in this SQLite database. Generated files are stored below `data/media/images`. The entire `data/` folder is excluded from Git because it contains private content. Back it up yourself if you want to retain your workspace.
 
-## Image and video production
-- ComfyUI local mode is the planned local image-generation engine. Its local Apple Silicon build is free; model weights are separate downloads and require disk/memory.
-- FFmpeg is the local video assembly tool.
-- Whisper can be used locally for transcription and subtitles.
-- Cloud rendering and hosted creative services are not part of the ₹0 plan.
+## Video and audio production
+- FFmpeg is the planned local video assembly tool.
+- Whisper can run locally for transcription and subtitles.
+- ComfyUI supports additional image, video and audio workflows, but model requirements vary significantly.
+- Cloud rendering and hosted creative services are not part of the strict ₹0 plan.
 
 ## Publishing boundaries
-- The strict zero-cost mode exports publish-ready assets, captions and checklists.
-- Instagram's official publishing API requires an eligible professional account and media hosted at a public URL at publish time; local files alone do not satisfy that media URL requirement.
-- YouTube Data API has a default free quota, but OAuth, project setup, quota and policy requirements apply.
-- Meta/Facebook publishing requires the correct account and app permissions.
+- Strict zero-cost mode exports assets, captions and checklists for manual publishing.
+- Instagram's official publishing API requires an eligible professional account and media hosted at a public URL at publish time.
+- YouTube Data API has a default free quota, but OAuth, project setup and quota policies apply.
+- Meta/Facebook publishing requires the correct Page/app permissions.
 - X API is pay-per-use; ATLAS keeps X publishing manual under the ₹0 plan.
 
-See [docs/zero-rupee-production-plan.md](docs/zero-rupee-production-plan.md) for the full operating plan, constraints and cost guardrails.
+See [docs/zero-rupee-production-plan.md](docs/zero-rupee-production-plan.md) and [docs/launch-checklist.md](docs/launch-checklist.md).
 
 ## Development checks
 ```bash
@@ -54,4 +63,4 @@ npm run type-check
 npm run build
 ```
 
-Never commit `.env.local`, API keys, OAuth secrets, refresh tokens, local databases or user media.
+Never commit `.env.local`, API keys, OAuth secrets, refresh tokens, local databases, models or generated media.
