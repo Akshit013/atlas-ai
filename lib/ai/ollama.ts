@@ -50,7 +50,7 @@ export async function listOllamaModels(): Promise<OllamaModel[]> {
 
 export async function chatWithLocalModel(
   messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
-  options: { temperature?: number; numCtx?: number; timeoutMs?: number } = {}
+  options: { temperature?: number; numCtx?: number; numPredict?: number; think?: boolean; timeoutMs?: number } = {}
 ): Promise<{ text: string; model: string }> {
   const { baseUrl, model } = ollamaConfig();
 
@@ -62,9 +62,12 @@ export async function chatWithLocalModel(
       messages,
       stream: false,
       keep_alive: process.env.OLLAMA_KEEP_ALIVE || "10m",
+      // Qwen 3.5 reasons by default; disabling thinking is much faster for routine content tasks.
+      think: options.think ?? false,
       options: {
         temperature: options.temperature ?? 0.25,
-        num_ctx: options.numCtx ?? 8192
+        num_ctx: options.numCtx ?? 4096,
+        num_predict: options.numPredict ?? 1200
       }
     }),
     signal: AbortSignal.timeout(options.timeoutMs ?? 150_000),
