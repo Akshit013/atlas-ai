@@ -53,7 +53,7 @@ async function searchGdelt(topic: string): Promise<ResearchSource[]> {
   url.searchParams.set("query", topic);
   url.searchParams.set("mode", "ArtList");
   url.searchParams.set("format", "json");
-  url.searchParams.set("maxrecords", "15");
+  url.searchParams.set("maxrecords", "10");
   url.searchParams.set("sort", "DateDesc");
   url.searchParams.set("timespan", "14d");
 
@@ -132,33 +132,34 @@ export async function discoverResearchSources(topic: string): Promise<{
   providers: string[];
   warnings: string[];
 }> {
-  const warnings: string[] = [];
-  let sources: ResearchSource[] = [];
-  const providers: string[] = [];
+  // Run both free public discovery endpoints concurrently.
+  const [gdeltResult, rssResult] = await Promise.allSettled([
+    searchGdelt(topic),
+    searchGoogleNewsRss(topic)
+  ]);
 
-  try {
-    sources = await searchGdelt(topic);
-    if (sources.length) providers.push("GDELT");
-  } catch (error) {
-    warnings.push(error instanceof Error ? error.message : "GDELT search failed.");
+  const warnings: string[] = [];
+  const providers: string[] = [];
+  const sources: ResearchSource[] = [];
+
+  if (gdeltResult.status === "fulfilled") {
+    sources.push(...gdeltResult.value);
+    if (gdeltResult.value.length) providers.push("GDELT");
+  } else {
+    warnings.push("GDELT: " + (gdeltResult.reason instanceof Error ? gdeltResult.reason.message : "search failed"));
   }
 
-  if (sources.length < 5) {
-    try {
-      const rssSources = await searchGoogleNewsRss(topic);
-      if (rssSources.length) {
-        providers.push("Google News RSS");
-        const known = new Set(sources.map(item => item.url));
-        for (const item of rssSources) {
-          if (!known.has(item.url)) {
-            sources.push(item);
-            known.add(item.url);
-          }
-        }
+  if (rssResult.status === "fulfilled") {
+    if (rssResult.value.length) providers.push("Google News RSS");
+    const known = new Set(sources.map(item => item.url));
+    for (const item of rssResult.value) {
+      if (!known.has(item.url)) {
+        sources.push(item);
+        known.add(item.url);
       }
-    } catch (error) {
-      warnings.push(error instanceof Error ? error.message : "Google News RSS search failed.");
     }
+  } else {
+    warnings.push("Google News RSS: " + (rssResult.reason instanceof Error ? rssResult.reason.message : "search failed"));
   }
 
   sources.sort((a, b) => {
@@ -167,5 +168,5 @@ export async function discoverResearchSources(topic: string): Promise<{
     return bTime - aTime;
   });
 
-  return { sources: sources.slice(0, 15), providers, warnings };
+  return { sources: sources.slice(0, 10), providers, warnings };
 }
