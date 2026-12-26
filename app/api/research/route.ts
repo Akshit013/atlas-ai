@@ -4,7 +4,7 @@ import { discoverResearchSources } from "@/lib/research/sources";
 import { saveResearchRun } from "@/lib/local-db";
 
 export const runtime = "nodejs";
-export const maxDuration = 180;
+export const maxDuration = 240;
 
 const ALLOWED_PLATFORMS = new Set(["Instagram", "YouTube", "Facebook", "X"]);
 
@@ -34,6 +34,7 @@ export async function POST(request: NextRequest) {
     .filter((platform): platform is string => typeof platform === "string" && ALLOWED_PLATFORMS.has(platform))
     .slice(0, 4);
 
+  let stage: "source discovery" | "local model inference" | "local database save" = "source discovery";
   try {
     const discovery = await discoverResearchSources(topic);
 
@@ -60,6 +61,7 @@ export async function POST(request: NextRequest) {
       ].filter(Boolean).join("\n");
     }).join("\n\n");
 
+    stage = "local model inference";
     const response = await chatWithLocalModel([
       {
         role: "system",
@@ -88,8 +90,9 @@ Analyze the following current public search results. They are evidence for disco
 
 ${sourcePack}`
       }
-    ], { temperature: 0.2, numCtx: 8192, timeoutMs: 150_000 });
+    ], { temperature: 0.2, numCtx: 4096, timeoutMs: 240_000 });
 
+    stage = "local database save";
     const researchId = saveResearchRun({
       topic,
       audience,
@@ -109,13 +112,26 @@ ${sourcePack}`
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected local research error.";
-    const isConnectionError = /fetch failed|ECONNREFUSED|timed out|abort/i.test(message);
+    const isTimeout = /timed out|timeout|abort/i.test(message);
+    const isConnectionError = /fetch failed|ECONNREFUSED|ECONNRESET|EHOSTUNREACH/i.test(message);
     const isModelError = /not installed|model .*not found/i.test(message);
+
+    let userMessage = message;
+    if (stage === "source discovery") {
+      userMessage = "Scout could not complete source discovery: " + message;
+    } else if (stage === "local model inference" && isTimeout) {
+      userMessage = "Ollama is online, but the local model took too long to answer. Keep Ollama open and retry; the first response can take longer while the model loads.";
+    } else if (stage === "local model inference" && isConnectionError) {
+      userMessage = "Ollama was reachable during the health check, but the chat request could not connect. Restart the Ollama app and retry.";
+    } else if (stage === "local database save") {
+      userMessage = "Scout generated a report, but could not save it locally: " + message;
+    }
+
     return NextResponse.json({
-      error: isConnectionError
-        ? "ATLAS cannot reach Ollama. Open the Ollama app on your Mac and confirm it is running."
-        : message,
-      setupCommand: isModelError ? "ollama pull qwen3.5:4b" : undefined
-    }, { status: isConnectionError || isModelError ? 503 : 502 });
+      error: userMessage,
+      stage,
+      detail: message,
+      setupCommand: isModelError ? "ollama pull " + (process.env.OLLAMA_MODEL || "qwen3.5:4b") : undefined
+    }, { status: isConnectionError || isTimeout || isModelError ? 503 : 502 });
   }
 }
