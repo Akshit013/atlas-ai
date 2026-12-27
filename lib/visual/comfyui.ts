@@ -107,7 +107,7 @@ export async function getComfyStatus(): Promise<{
     const raw = nodeInfo.CheckpointLoaderSimple?.input?.required?.ckpt_name;
     const choices = Array.isArray(raw) && Array.isArray(raw[0]) ? raw[0] : [];
     const checkpoints = choices.filter((item): item is string => typeof item === "string");
-    return { reachable: true, checkpoints };
+    return { reachable: true, checkpoints, baseUrl };
   } catch (error) {
     return {
       reachable: false,
