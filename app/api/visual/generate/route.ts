@@ -78,6 +78,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       job,
       checkpoint,
+      modelFamily: /sdxl|juggernaut.*xl|dreamshaper.*xl|realvisxl|animagine.*xl/i.test(checkpoint) ? "SDXL" : "SD 1.5 / standard",
       generatedLocally: true,
       engine: "ComfyUI"
     }, { status: 202 });
