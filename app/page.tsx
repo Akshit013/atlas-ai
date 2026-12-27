@@ -65,7 +65,7 @@ export default function Home() {
   const [activeContentId, setActiveContentId] = useState("");
   const [visualStatus, setVisualStatus] = useState<VisualStatus>({ checking: true, reachable: false, checkpoints: [] });
   const [visualPrompt, setVisualPrompt] = useState("High-end commercial product photograph of ONE single unbranded modern smartphone standing upright by itself on a minimal matte deep-violet plinth, three-quarter rear view, entire device visible, centered hero object, no other devices or people, seamless studio background blending midnight navy into rich violet with a restrained cyan rim light, elegant softbox reflections on realistic glass and machined metal, physically plausible slim device proportions and camera details, luxury technology advertising art direction, crisp edges, sharp product focus, subtle cinematic depth, generous uncluttered negative space in the upper third, photorealistic studio product photography, no lettering, no screen text, no symbols, no branding");
-  const [visualNegative, setVisualNegative] = useState("person, people, human, hand, hands, fingers, arms, extra phone, second smartphone, duplicate device, multiple devices, extra objects, clutter, apple logo, brand logo, trademark, watermark, text, letters, numbers, symbols, malformed geometry, distorted perspective, unrealistic camera module, warped edges, blurry, low quality, low resolution, noise, grain");
+  const [visualNegative, setVisualNegative] = useState("text, watermark");
   const [visualRatio, setVisualRatio] = useState("portrait");
   const [visualCheckpoint, setVisualCheckpoint] = useState("");
   const [visualBusy, setVisualBusy] = useState(false);
