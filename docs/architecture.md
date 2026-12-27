@@ -28,7 +28,7 @@ Browser
 - No cloud fallback is implemented.
 
 ## Visual generation provider
-- ComfyUI base URL defaults to `http://127.0.0.1:8188` and is restricted to loopback hosts.
+- ComfyUI base URL defaults to local loopback and is restricted to loopback hosts. ATLAS probes ports 8188, 8000, 8001 and 8189 unless COMFYUI_BASE_URL explicitly supplies a custom port.
 - ATLAS discovers checkpoint names from the ComfyUI object-info route.
 - It builds a standard CheckpointLoaderSimple, CLIPTextEncode, EmptyLatentImage, KSampler, VAEDecode and SaveImage workflow.
 - Jobs are submitted using `POST /prompt` and tracked using `GET /history/{prompt_id}`.
