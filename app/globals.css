@@ -118,3 +118,6 @@ h1,h2,p{margin-top:0}.welcome-row h1{font:800 clamp(27px,3vw,39px)/1.17 Manrope;
 .visual-heading-actions{display:flex;align-items:center;gap:9px}
 .visual-heading-actions .subtle-action:disabled{opacity:.5;cursor:wait}
 @media(max-width:520px){.visual-heading-actions{width:100%;justify-content:space-between}}
+
+.visual-connected-meta{margin-top:-5px;margin-bottom:12px;color:#7f8794;font-size:9px}
+.visual-connected-meta code{background:#f3f2ff;color:#7166ce;border-radius:5px;padding:3px 6px;font-size:9px}
