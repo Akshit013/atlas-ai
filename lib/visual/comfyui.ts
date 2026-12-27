@@ -117,7 +117,30 @@ export async function getComfyStatus(): Promise<{
   }
 }
 
-export function imageDimensions(ratio: ImageRatio): { width: number; height: number } {
+export function isSdxlCheckpoint(checkpoint: string): boolean {
+  return /sdxl|juggernaut.*xl|dreamshaper.*xl|realvisxl|animagine.*xl/i.test(checkpoint);
+}
+
+export function imageDimensions(
+  ratio: ImageRatio,
+  sdxl = false
+): { width: number; height: number } {
+  if (sdxl) {
+    // Conservative SDXL sizes for a 16 GB Apple Silicon Mac.
+    // These remain close to SDXL's training scale without immediately
+    // pushing the machine to the model card's 832x1216 maximum preset.
+    switch (ratio) {
+      case "portrait":
+        return { width: 768, height: 960 };
+      case "story":
+        return { width: 640, height: 1152 };
+      case "landscape":
+        return { width: 960, height: 640 };
+      default:
+        return { width: 896, height: 896 };
+    }
+  }
+
   switch (ratio) {
     case "portrait":
       return { width: 512, height: 640 };
@@ -138,23 +161,61 @@ export function buildImageWorkflow(input: {
   steps?: number;
   seed?: number;
 }): Record<string, { class_type: string; inputs: Record<string, unknown> }> {
-  const { width, height } = imageDimensions(input.ratio);
+  const sdxl = isSdxlCheckpoint(input.checkpoint);
+  const { width, height } = imageDimensions(input.ratio, sdxl);
   const seed = input.seed ?? randomInt(1, 2_147_483_647);
-  const steps = Math.max(20, Math.min(input.steps ?? 26, 30));
+  const steps = sdxl
+    ? Math.max(28, Math.min(input.steps ?? 32, 40))
+    : Math.max(20, Math.min(input.steps ?? 26, 30));
+  const cfg = sdxl ? 5.0 : 7.0;
+
+  const positiveEncoder = sdxl
+    ? {
+        class_type: "CLIPTextEncodeSDXL",
+        inputs: {
+          clip: ["1", 1],
+          text_g: input.prompt,
+          text_l: input.prompt,
+          width,
+          height,
+          crop_w: 0,
+          crop_h: 0,
+          target_width: width,
+          target_height: height
+        }
+      }
+    : {
+        class_type: "CLIPTextEncode",
+        inputs: { text: input.prompt, clip: ["1", 1] }
+      };
+
+  const negativeEncoder = sdxl
+    ? {
+        class_type: "CLIPTextEncodeSDXL",
+        inputs: {
+          clip: ["1", 1],
+          text_g: input.negativePrompt,
+          text_l: input.negativePrompt,
+          width,
+          height,
+          crop_w: 0,
+          crop_h: 0,
+          target_width: width,
+          target_height: height
+        }
+      }
+    : {
+        class_type: "CLIPTextEncode",
+        inputs: { text: input.negativePrompt, clip: ["1", 1] }
+      };
 
   return {
     "1": {
       class_type: "CheckpointLoaderSimple",
       inputs: { ckpt_name: input.checkpoint }
     },
-    "2": {
-      class_type: "CLIPTextEncode",
-      inputs: { text: input.prompt, clip: ["1", 1] }
-    },
-    "3": {
-      class_type: "CLIPTextEncode",
-      inputs: { text: input.negativePrompt, clip: ["1", 1] }
-    },
+    "2": positiveEncoder,
+    "3": negativeEncoder,
     "4": {
       class_type: "EmptyLatentImage",
       inputs: { width, height, batch_size: 1 }
@@ -164,7 +225,7 @@ export function buildImageWorkflow(input: {
       inputs: {
         seed,
         steps,
-        cfg: 7.0,
+        cfg,
         sampler_name: "dpmpp_2m",
         scheduler: "karras",
         denoise: 1,
