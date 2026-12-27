@@ -64,8 +64,8 @@ export default function Home() {
   const [contentItems, setContentItems] = useState<ContentItem[]>([]);
   const [activeContentId, setActiveContentId] = useState("");
   const [visualStatus, setVisualStatus] = useState<VisualStatus>({ checking: true, reachable: false, checkpoints: [] });
-  const [visualPrompt, setVisualPrompt] = useState("Premium editorial social media graphic about AI-powered content creation, bold modern art direction, rich violet and midnight navy palette, strong focal point, clean composition, no text, professional brand campaign");
-  const [visualNegative, setVisualNegative] = useState("blurry, low quality, distorted, malformed hands, extra fingers, watermark, logo, random letters, unreadable text");
+  const [visualPrompt, setVisualPrompt] = useState("Single hero composition for a premium social campaign: one modern smartphone standing upright on a sculptural deep-violet pedestal, screen showing abstract glowing creator-content cards with no readable text, two elegant floating geometric panels as secondary accents, midnight-navy and vivid-violet studio background with restrained cyan highlights, dramatic softbox lighting, crisp edges, refined premium 3D product render, realistic proportions, clear negative space in the upper third, centered focal subject, clean editorial art direction, highly detailed, sharp focus, no text, no logo, no watermark");
+  const [visualNegative, setVisualNegative] = useState("blurry, low quality, low resolution, noisy, grainy, cluttered composition, messy background, multiple phones, duplicate objects, malformed geometry, distorted perspective, watermark, logo, random letters, unreadable text");
   const [visualRatio, setVisualRatio] = useState("portrait");
   const [visualCheckpoint, setVisualCheckpoint] = useState("");
   const [visualBusy, setVisualBusy] = useState(false);
@@ -539,7 +539,7 @@ export default function Home() {
                 <label htmlFor="visual-negative">WHAT TO AVOID</label>
                 <textarea id="visual-negative" className="visual-textarea" rows={2} value={visualNegative} onChange={event => setVisualNegative(event.target.value)}/>
               </div>
-              <p>ATLAS uses a lightweight local workflow: 18 sampling steps, batch size 1. Output dimensions are tuned for a 16 GB Apple Silicon Mac.</p>
+              <p>ATLAS uses a balanced SD 1.5 quality profile: DPM++ 2M Karras, 26 steps, CFG 7 and batch size 1. Output dimensions are tuned for a 16 GB Apple Silicon Mac.</p>
             </details>
             <div className="visual-actions">
               <span><ShieldCheck size={14}/> Generated images are saved in data/media/images on this Mac.</span>
