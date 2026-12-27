@@ -21,7 +21,7 @@ export type ComfyConfig = {
 };
 
 function validateComfyUrl(value: string): string {
-  const baseUrl = value.replace(/\\/+$/, "");
+  const baseUrl = value.replace(/\/+$/, "");
   let parsed: URL;
   try {
     parsed = new URL(baseUrl);
