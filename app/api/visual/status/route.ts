@@ -10,7 +10,7 @@ export async function GET() {
     return NextResponse.json({
       ...status,
       configured: true,
-      defaultPort: 8188
+      detectedUrl: status.baseUrl || null
     });
   } catch (error) {
     return NextResponse.json({
