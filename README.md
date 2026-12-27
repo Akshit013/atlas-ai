@@ -8,7 +8,7 @@ ATLAS is a local-first personal AI content workstation for researching, planning
 - Scout uses free public GDELT and Google News RSS discovery, then creates a source-linked research brief locally.
 - Research runs and Writer drafts persist in SQLite at `data/atlas.sqlite`.
 - Creator generates carousel copy, reel/short scripts, static-post briefs and X threads.
-- Visual Studio connects to local ComfyUI, discovers installed checkpoints, queues a text-to-image workflow, tracks completion and saves PNGs locally.
+- Visual Studio connects to local ComfyUI, discovers installed checkpoints, detects SDXL checkpoints and selects SDXL-specific conditioning, dimensions and sampling, tracks completion and saves PNGs locally.
 - Generated image files are stored in `data/media/images`; the database stores their metadata.
 - Health/status endpoints check Ollama and ComfyUI independently.
 
@@ -36,7 +36,7 @@ No OpenAI key, hosted AI service, Supabase project, Redis service, image API or 
 ## Visual Studio
 ATLAS automatically probes local ComfyUI on ports 8188, 8000, 8001 and 8189 (or uses your explicit COMFYUI_BASE_URL). ComfyUI must be open with a local build showing Running, and at least one compatible checkpoint must be installed. ATLAS uses ComfyUI's local HTTP API to submit a standard checkpoint-based text-to-image workflow and poll its history. The generated image is copied into `data/media/images` and served through an ATLAS local route.
 
-Supported starting aspect ratios: square, 4:5 portrait, 9:16 story and landscape. The initial workflow uses one image per job, 18 sampling steps and conservative dimensions for an M4 Mac with 16 GB unified memory. Generation speed depends on model, resolution, memory pressure and thermal state.
+Supported starting aspect ratios: square, 4:5 portrait, 9:16 story and landscape. One image is generated per job. SD 1.5 uses a smaller profile; SDXL uses a conservative 16 GB Apple Silicon profile with SDXL conditioning, 28–32 steps and DPM++ 2M Karras. Actual speed and memory use depend on the selected checkpoint. Generation speed depends on model, resolution, memory pressure and thermal state.
 
 ## Local persistence
 ATLAS creates `data/atlas.sqlite` automatically. Research, drafts, image jobs and generated-asset metadata stay in this SQLite database. Generated files are stored below `data/media/images`. The entire `data/` folder is excluded from Git because it contains private content. Back it up yourself if you want to retain your workspace.
