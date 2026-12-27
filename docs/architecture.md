@@ -34,7 +34,7 @@ Browser
 - Jobs are submitted using `POST /prompt` and tracked using `GET /history/{prompt_id}`.
 - Generated images are retrieved using `GET /view`, then copied to `data/media/images`.
 - Asset metadata and job status are stored in local SQLite.
-- The first workflow uses conservative 512px-wide portrait/story sizes, batch size 1 and 18 sampling steps. Actual rendering speed depends on the chosen checkpoint and available memory.
+- Workflow construction detects SDXL checkpoints by filename and switches to CLIPTextEncodeSDXL conditioning, larger M4-conscious dimensions, DPM++ 2M Karras and CFG 5.0 at 32 steps. Standard SD 1.5 checkpoints use the standard CLIP encoder and smaller dimensions. Actual rendering speed and memory use depend on the checkpoint and available unified memory.
 - The API route returns status and error details when ComfyUI is offline or no checkpoint is installed. It never falls back to a paid cloud image service.
 
 ## Local persistence
