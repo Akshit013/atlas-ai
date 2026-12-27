@@ -539,7 +539,7 @@ export default function Home() {
                 <label htmlFor="visual-negative">WHAT TO AVOID</label>
                 <textarea id="visual-negative" className="visual-textarea" rows={2} value={visualNegative} onChange={event => setVisualNegative(event.target.value)}/>
               </div>
-              <p>ATLAS uses a balanced SD 1.5 quality profile: DPM++ 2M Karras, 26 steps, CFG 7 and batch size 1. Output dimensions are tuned for a 16 GB Apple Silicon Mac.</p>
+              <p>ATLAS automatically selects SD 1.5 or SDXL conditioning and dimensions based on the selected checkpoint. SDXL uses a 28–32 step, M4-conscious profile. Avoid long negative prompts on photorealistic XL models.</p>
             </details>
             <div className="visual-actions">
               <span><ShieldCheck size={14}/> Generated images are saved in data/media/images on this Mac.</span>
