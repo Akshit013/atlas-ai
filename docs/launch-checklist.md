@@ -11,7 +11,9 @@
 
 ## Local image generation
 - [ ] Install ComfyUI Desktop for Apple Silicon from https://www.comfy.org/download.
-- [ ] Open ComfyUI Desktop and confirm its local interface/API is running on port 8188.
+- [ ] On first launch, finish setup and click Install to install a local ComfyUI build.
+- [ ] Open the build from the Builds page and wait until its status says Running.
+- [ ] Confirm ATLAS detects ComfyUI on localhost ports 8188, 8000, 8001 or 8189; custom ports can be set in COMFYUI_BASE_URL.
 - [ ] Install one compatible checkpoint model into ComfyUI's `models/checkpoints` folder.
 - [ ] Start or restart ComfyUI after installing the checkpoint if it is not detected.
 - [ ] Open ATLAS and confirm Visual Studio reports Local models ready.
