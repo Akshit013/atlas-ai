@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
       negativePrompt,
       checkpoint,
       ratio,
-      steps: typeof input.steps === "number" ? input.steps : 26
+      steps: typeof input.steps === "number" ? input.steps : 32
     });
 
     const submitted = await submitComfyWorkflow(workflow);
