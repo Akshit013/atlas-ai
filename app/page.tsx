@@ -510,7 +510,7 @@ export default function Home() {
               Connected to <code>{visualStatus.baseUrl || "local ComfyUI"}</code> · {visualStatus.checkpoints.length} checkpoint{visualStatus.checkpoints.length === 1 ? "" : "s"} detected
             </div>}
             {visualStatus.reachable && !visualStatus.checkpoints.length && <div className="local-setup-banner">
-              <strong>ComfyUI is running, but no checkpoint model was found.</strong> Add a compatible .safetensors checkpoint to ComfyUI's models/checkpoints folder, then refresh the model list.
+              <strong>ComfyUI is running, but no checkpoint model was found.</strong> Add a compatible .safetensors checkpoint to ComfyUI&apos;s models/checkpoints folder, then refresh the model list.
             </div>}
             <div className="visual-prompt-grid">
               <div className="field-block visual-prompt-field">
