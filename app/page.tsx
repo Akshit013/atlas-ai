@@ -12,7 +12,7 @@ import {
 type Source = { title: string; url: string };
 type ContentItem = { id: string; topic: string; audience: string; format: string; platform: string; output: string; createdAt: string };
 type LocalHealth = { checking: boolean; reachable: boolean; installed: boolean; model: string };
-type VisualStatus = { checking: boolean; reachable: boolean; checkpoints: string[]; error?: string };
+type VisualStatus = { checking: boolean; reachable: boolean; checkpoints: string[]; baseUrl?: string; error?: string };
 type VisualAsset = { id: string; filename: string; prompt: string; checkpoint: string; ratio: string; createdAt: string; url: string };
 type Agent = { name: string; role: string; detail: string; state: "Ready" | "Standby" | "Planned"; initials: string };
 
@@ -108,7 +108,7 @@ export default function Home() {
         const data = await response.json();
         if (cancelled) return;
         const checkpoints = Array.isArray(data.checkpoints) ? data.checkpoints as string[] : [];
-        setVisualStatus({ checking: false, reachable: Boolean(data.reachable), checkpoints, error: data.error });
+        setVisualStatus({ checking: false, reachable: Boolean(data.reachable), checkpoints, baseUrl: data.detectedUrl || data.baseUrl, error: data.error });
         setVisualCheckpoint(current => current && checkpoints.includes(current) ? current : checkpoints[0] || "");
       } catch (error) {
         if (!cancelled) setVisualStatus({
@@ -231,6 +231,7 @@ export default function Home() {
         checking: false,
         reachable: Boolean(data.reachable),
         checkpoints,
+        baseUrl: data.detectedUrl || data.baseUrl,
         error: data.error
       });
       setVisualCheckpoint(current => current && checkpoints.includes(current) ? current : checkpoints[0] || "");
@@ -504,6 +505,9 @@ export default function Home() {
             {!visualStatus.checking && !visualStatus.reachable && <div className="local-setup-banner">
               <strong>ComfyUI is not connected.</strong> Install and open ComfyUI Desktop on this Mac. ATLAS checks the local API at 127.0.0.1:8188.
               <a href="https://www.comfy.org/download" target="_blank" rel="noreferrer"> Get ComfyUI</a>
+            </div>}
+            {visualStatus.reachable && <div className="visual-connected-meta">
+              Connected to <code>{visualStatus.baseUrl || "local ComfyUI"}</code> · {visualStatus.checkpoints.length} checkpoint{visualStatus.checkpoints.length === 1 ? "" : "s"} detected
             </div>}
             {visualStatus.reachable && !visualStatus.checkpoints.length && <div className="local-setup-banner">
               <strong>ComfyUI is running, but no checkpoint model was found.</strong> Add a compatible .safetensors checkpoint to ComfyUI's models/checkpoints folder, then refresh the model list.
