@@ -122,11 +122,11 @@ export function imageDimensions(ratio: ImageRatio): { width: number; height: num
     case "portrait":
       return { width: 512, height: 640 };
     case "story":
-      return { width: 512, height: 896 };
+      return { width: 512, height: 768 };
     case "landscape":
-      return { width: 768, height: 512 };
+      return { width: 640, height: 384 };
     default:
-      return { width: 640, height: 640 };
+      return { width: 512, height: 512 };
   }
 }
 
@@ -140,7 +140,7 @@ export function buildImageWorkflow(input: {
 }): Record<string, { class_type: string; inputs: Record<string, unknown> }> {
   const { width, height } = imageDimensions(input.ratio);
   const seed = input.seed ?? randomInt(1, 2_147_483_647);
-  const steps = Math.max(12, Math.min(input.steps ?? 18, 24));
+  const steps = Math.max(20, Math.min(input.steps ?? 26, 30));
 
   return {
     "1": {
@@ -164,9 +164,9 @@ export function buildImageWorkflow(input: {
       inputs: {
         seed,
         steps,
-        cfg: 6.5,
-        sampler_name: "euler",
-        scheduler: "normal",
+        cfg: 7.0,
+        sampler_name: "dpmpp_2m",
+        scheduler: "karras",
         denoise: 1,
         model: ["1", 0],
         positive: ["2", 0],
