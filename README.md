@@ -34,7 +34,7 @@ ATLAS_DATA_DIR=./data
 No OpenAI key, hosted AI service, Supabase project, Redis service, image API or paid cloud database is required for the local workflow.
 
 ## Visual Studio
-ComfyUI must be running locally on port 8188 and at least one compatible checkpoint must be installed. ATLAS uses ComfyUI's local HTTP API to submit a standard checkpoint-based text-to-image workflow and poll its history. The generated image is copied into `data/media/images` and served through an ATLAS local route.
+ATLAS automatically probes local ComfyUI on ports 8188, 8000, 8001 and 8189 (or uses your explicit COMFYUI_BASE_URL). ComfyUI must be open with a local build showing Running, and at least one compatible checkpoint must be installed. ATLAS uses ComfyUI's local HTTP API to submit a standard checkpoint-based text-to-image workflow and poll its history. The generated image is copied into `data/media/images` and served through an ATLAS local route.
 
 Supported starting aspect ratios: square, 4:5 portrait, 9:16 story and landscape. The initial workflow uses one image per job, 18 sampling steps and conservative dimensions for an M4 Mac with 16 GB unified memory. Generation speed depends on model, resolution, memory pressure and thermal state.
 
