@@ -10,7 +10,7 @@ import {
 } from "@/lib/local-db";
 import {
   downloadComfyImage,
-  getComfyConfig,
+  resolveComfyConfig,
   getComfyHistory
 } from "@/lib/visual/comfyui";
 
@@ -60,7 +60,7 @@ export async function GET(
   try {
     const history = await getComfyHistory(job.promptId);
     if (!history) {
-      const { baseUrl } = getComfyConfig();
+      const { baseUrl } = await resolveComfyConfig();
       const queueResponse = await fetch(baseUrl + "/queue", {
         headers: { Accept: "application/json" },
         cache: "no-store",
