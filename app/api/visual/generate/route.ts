@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
   const prompt = typeof input.prompt === "string" ? input.prompt.trim() : "";
   const negativePrompt = typeof input.negativePrompt === "string"
     ? input.negativePrompt.trim().slice(0, 500)
-    : "blurry, low quality, distorted, malformed, extra fingers, watermark, logo";
+    : "text, watermark";
   const ratio = typeof input.ratio === "string" && RATIOS.has(input.ratio as ImageRatio)
     ? input.ratio as ImageRatio
     : "portrait";
