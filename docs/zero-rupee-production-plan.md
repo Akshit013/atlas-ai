@@ -23,6 +23,9 @@ This is a local workstation plan, not a promise of free public cloud hosting or 
 
 ## M4 16 GB operating profile
 
+ATLAS detects SDXL-family checkpoint names and switches to SDXL-specific CLIP conditioning and larger M4-conscious dimensions. The starting SDXL sampler profile is DPM++ 2M Karras, 32 steps and CFG 5.0. Juggernaut XL v9 is a photorealism-oriented candidate with a 7.11 GB checkpoint; check available disk before downloading it. A 16 GB unified-memory Mac may still be slow or memory-constrained with SDXL, so start with the conservative ATLAS profile and reduce size if ComfyUI reports memory pressure.
+
+
 Start with `qwen3.5:4b`. The Ollama library lists the Q4_K_M build at roughly 3.3 GB; actual memory use also includes runtime/context and macOS. Do not load several large models at once. Start with an 8K context, close other heavy apps during rendering, and begin image generation with modest resolutions/workflows. Keep media projects and model files on disk with enough free space.
 
 Install:
