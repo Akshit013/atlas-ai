@@ -3,7 +3,6 @@ import { createVisualJob } from "@/lib/local-db";
 import {
   buildImageWorkflow,
   getComfyStatus,
-  getComfyConfig,
   submitComfyWorkflow,
   type ImageRatio
 } from "@/lib/visual/comfyui";
@@ -39,7 +38,6 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    getComfyConfig();
     const status = await getComfyStatus();
     if (!status.reachable) {
       return NextResponse.json({
