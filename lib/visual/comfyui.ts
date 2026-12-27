@@ -20,8 +20,8 @@ export type ComfyConfig = {
   baseUrl: string;
 };
 
-export function getComfyConfig(): ComfyConfig {
-  const baseUrl = (process.env.COMFYUI_BASE_URL || "http://127.0.0.1:8188").replace(/\/+$/, "");
+function validateComfyUrl(value: string): string {
+  const baseUrl = value.replace(/\\/+$/, "");
   let parsed: URL;
   try {
     parsed = new URL(baseUrl);
@@ -32,6 +32,46 @@ export function getComfyConfig(): ComfyConfig {
   const loopbackHosts = new Set(["127.0.0.1", "localhost", "[::1]"]);
   if (parsed.protocol !== "http:" || !loopbackHosts.has(parsed.hostname)) {
     throw new Error("ATLAS only connects to ComfyUI running locally on this Mac.");
+  }
+  return baseUrl;
+}
+
+export function getComfyConfig(): ComfyConfig {
+  return { baseUrl: validateComfyUrl(process.env.COMFYUI_BASE_URL || "http://127.0.0.1:8188") };
+}
+
+function getComfyCandidates(): string[] {
+  const configured = process.env.COMFYUI_BASE_URL?.trim();
+  const primary = configured ? validateComfyUrl(configured) : "http://127.0.0.1:8188";
+  const candidates = [primary];
+
+  // Comfy Desktop builds may use port 8000, while standard ComfyUI commonly
+  // uses 8188. Try both local defaults unless the owner chose a custom port.
+  const parsed = new URL(primary);
+  if (parsed.port === "8188") candidates.push("http://127.0.0.1:8000");
+  if (parsed.port === "8000") candidates.push("http://127.0.0.1:8188");
+  if (!configured) candidates.push("http://127.0.0.1:8001", "http://127.0.0.1:8189");
+
+  return [...new Set(candidates)];
+}
+
+export async function resolveComfyConfig(): Promise<ComfyConfig> {
+  const candidates = getComfyCandidates();
+  const results = await Promise.all(candidates.map(async baseUrl => {
+    try {
+      const response = await fetch(baseUrl + "/system_stats", {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(2500)
+      });
+      return response.ok ? baseUrl : null;
+    } catch {
+      return null;
+    }
+  }));
+  const baseUrl = results.find((value): value is string => Boolean(value));
+  if (!baseUrl) {
+    throw new Error("No local ComfyUI server found. Open your ComfyUI build in Desktop and confirm it says Running. ATLAS checked ports 8188, 8000, 8001 and 8189.");
   }
   return { baseUrl };
 }
@@ -49,9 +89,15 @@ async function getJson<T>(url: string, timeoutMs = 7000): Promise<T> {
 export async function getComfyStatus(): Promise<{
   reachable: boolean;
   checkpoints: string[];
+  baseUrl?: string;
   error?: string;
 }> {
-  const { baseUrl } = getComfyConfig();
+  let baseUrl = "";
+  try {
+    ({ baseUrl } = await resolveComfyConfig());
+  } catch (error) {
+    return { reachable: false, checkpoints: [], error: error instanceof Error ? error.message : "ComfyUI is unavailable." };
+  }
   try {
     const [systemInfo, nodeInfo] = await Promise.all([
       getJson<Record<string, unknown>>(baseUrl + "/system_stats"),
@@ -142,7 +188,7 @@ export function buildImageWorkflow(input: {
 export async function submitComfyWorkflow(
   workflow: Record<string, { class_type: string; inputs: Record<string, unknown> }>
 ): Promise<{ promptId: string; queueNumber: number }> {
-  const { baseUrl } = getComfyConfig();
+  const { baseUrl } = await resolveComfyConfig();
   const response = await fetch(baseUrl + "/prompt", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -167,7 +213,7 @@ export async function submitComfyWorkflow(
 }
 
 export async function getComfyHistory(promptId: string): Promise<ComfyHistoryItem | null> {
-  const { baseUrl } = getComfyConfig();
+  const { baseUrl } = await resolveComfyConfig();
   const history = await getJson<ComfyHistoryResponse>(
     baseUrl + "/history/" + encodeURIComponent(promptId),
     7000
@@ -176,7 +222,7 @@ export async function getComfyHistory(promptId: string): Promise<ComfyHistoryIte
 }
 
 export async function downloadComfyImage(image: ComfyImageRef): Promise<Buffer> {
-  const { baseUrl } = getComfyConfig();
+  const { baseUrl } = await resolveComfyConfig();
   const params = new URLSearchParams({
     filename: image.filename,
     subfolder: image.subfolder || "",
